@@ -1,0 +1,13 @@
+{
+  "_comment": "纯静态发布配置：不放任何业务服务器地址。manifestUrl/downloadPageUrl 指向软件平台提供的静态托管目录，发布时把占位域名替换成真实地址即可。",
+  "manifestUrl": "https://github.com/huayuanclaw/botbuddy/releases/download/v1.0.0/version.json",
+  "downloadPageUrl": "https://github.com/huayuanclaw/botbuddy/releases/latest",
+  "checkOnStartup": true,
+  "checkIntervalHours": 12,
+  "_fields": {
+    "manifestUrl": "版本清单 version.json 的静态地址；为空则应用内不做自动检查（fail-closed，不假装无更新）",
+    "downloadPageUrl": "软件平台下载页；用户点「前往下载」或安装失败时打开",
+    "checkOnStartup": "启动后延迟数秒静默检查一次",
+    "checkIntervalHours": "两次自动检查的最小间隔，避免每次启动都请求"
+  }
+}

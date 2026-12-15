@@ -1,0 +1,59 @@
+/* =========================================================================
+   资料卡独立小窗（主窗口旁边的小窗）
+   —— 窗口是 frameless + transparent，圆角/阴影全由这里画；
+      窗口本身不能圆角，所以卡片四周留 8~10px 透明边给阴影用。
+   ========================================================================= */
+
+/* 透明窗口：body 默认带 --bg 实底（global.css），不清掉圆角外会露出一块方底 */
+body[data-card-win] { background: transparent; }
+/* .app-shell 默认 background: var(--bg)（整块实底）—— 卡片窗口必须透明 */
+.app-shell.card-shell { background: transparent; }
+/* 卡片窗口里没有图标栏/标题栏，内容区不该再留 28/30px 内边距与 1240px 限宽 */
+.content.card-content { padding: 0; max-width: none; overflow: hidden; background: transparent; }
+
+.card-win {
+  padding: 10px 10px 12px;
+  /* 🚨 不要写 min-height:100%：容器跟窗口等高的话，量高度 → 上报 → 窗口变高 会形成正反馈，
+     最后一路顶到 maxH（真机踩过：380px 的卡片撑出 860px 的空窗口）。 */
+}
+
+/* 顶部拖动条：小窗可以拖着换位置；下面的按钮都是 no-drag，点得动 */
+.card-win-drag {
+  height: 6px; margin: -10px -10px 4px;
+  -webkit-app-region: drag;
+}
+
+/* 复用 UserCard / PeerCard 的内部结构，只把「浮层形态」改成「窗口形态」：
+   去掉绝对定位/固定宽度/自身阴影，交给窗口来定位。
+   🚨 必须写 `.card-win .qq-usercard.qq-peercard`（三段）：`.qq-usercard.qq-peercard`
+      是 fixed + 300px，少一段就会被它盖回去（真机踩过：卡片只有 300px 宽、还带 fixed）。 */
+.card-win .qq-usercard,
+.card-win .qq-usercard.qq-peercard {
+  position: static; left: auto; top: auto;
+  width: auto; max-height: none; overflow: visible;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--border); border-radius: 14px;
+  background: var(--bg-1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .12), 0 14px 34px rgba(0, 0, 0, .22);
+  animation: none;
+}
+/* OpenID 是 32 位定长串：窗口里同样折行显示完整值（截成省略号等于没显示） */
+.card-win .qq-uc-oid-v { white-space: normal; word-break: break-all; line-height: 1.4; }
+/* 简介最长 4 行：好友的「最近一条消息」可能是整段卡片文案（带长 URL），不夹住会把小窗撑到半屏。
+   🚨 夹在**内层 span** 上，不是外面那个带 padding 的盒子：overflow 只在 padding 边缘裁剪，
+      盒子上有 8px 下内边距 ⇒ 第 5 行会从内边距里露出半行（真机截图看到「半行残影」）。
+      行高也用整数 px：1.6×12px=19.2 会让裁剪边界落在半像素上。 */
+.card-win .qq-uc-bio { line-height: 19px; }
+.card-win .qq-uc-bio > span {
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+  overflow: hidden; word-break: break-all;
+}
+/* 窗口窄（344px）：信息行的标签列收窄一点，值才不会被挤成两行 */
+.card-win .qq-uc-row span { width: 52px; }
+/* 群资料卡在窗口里同样是「窗口形态」：三段落选择器压过 .qq-usercard.qq-groupcard 的
+   fixed + 320px（少一段就会被盖回去，好友卡踩过同款坑）。 */
+.card-win .qq-usercard.qq-groupcard { position: static; width: auto; max-height: none; overflow: visible; }
+/* 群字段标签更长（「跨应用关联群标识」8 字），52px 会折行；给到 104px，值列仍有 ~170px */
+.card-win .qq-groupcard .qq-uc-row span { width: 104px; }
+/* 底部按钮在窗口里排一行三等分，别挤成两行 */
+.card-win .qq-uc-acts .qq-uc-btn { flex: 1; min-width: 0; }

@@ -1,0 +1,93 @@
+# QQ 机器人配置文件模板
+# 复制本文件为 config.yaml，然后填入真实密钥，切勿提交 config.yaml 到版本控制！
+
+bot:
+  app_id: "YOUR_QQ_APP_ID"              # QQ 开放平台 AppID
+  app_secret: "YOUR_QQ_APP_SECRET"      # QQ 开放平台 AppSecret
+  # 环境切换: sandbox(沙箱) | production(正式)
+  environment: "sandbox"
+
+# API 基础地址（根据 environment 自动切换）
+api:
+  production_base: "https://api.sgroup.qq.com"
+  sandbox_base: "https://sandbox.api.sgroup.qq.com"
+  token_url: "https://bots.qq.com/app/getAppAccessToken"
+
+# WebSocket 事件订阅 (Intents 位掩码)
+intents:
+  guilds: true           # 频道变更事件 (1 << 0)
+  guild_members: true    # 成员变更事件 (1 << 1)
+  at_messages: true      # @机器人消息-公域 (1 << 30)
+  direct_message: true   # 频道私信 (1 << 12)
+  group_and_c2c: true    # 群聊和 C2C 消息 (1 << 25)
+
+# AI 大模型配置
+ai:
+  provider: "deepseek"           # deepseek | hunyuan
+  # 腾讯云混元配置
+  hunyuan_api_key: "YOUR_HUNYUAN_API_KEY"
+  hunyuan_model: "hunyuan-turbos-latest"
+  hunyuan_base_url: "https://api.hunyuan.cloud.tencent.com/v1"
+  # DeepSeek 配置（备用）
+  deepseek_api_key: "YOUR_DEEPSEEK_API_KEY"
+  deepseek_model: "deepseek-chat"
+  deepseek_base_url: "https://api.deepseek.com/v1"
+  # 通用参数
+  max_tokens: 1024
+  temperature: 0.7
+  # 系统提示词
+  system_prompt: |
+    你是一个友好、智能的 QQ 机器人助手。
+    你能回答各种问题，帮助用户解决问题。
+    请保持回答简洁、准确、有帮助。
+  # AI 对话历史最大轮数
+  max_history: 10
+
+# 关键词回复规则（支持正则表达式）
+keywords:
+  - pattern: "^(你好|hello|hi)$"
+    reply: "你好！有什么我可以帮助你的吗？😊"
+    is_regex: true
+  - pattern: "帮助"
+    reply: |
+      📖 **命令列表：**
+      `/ai <问题>` - AI 智能对话
+      `/help` - 显示帮助信息
+      `/ping` - 测试机器人是否在线
+      `/schedule list` - 查看定时任务列表
+    is_regex: false
+  - pattern: "天气"
+    reply: "天气查询功能开发中，敬请期待！🌤️"
+    is_regex: false
+
+# 指令前缀
+command_prefix: "/"
+
+# 定时推送任务
+schedules:
+  - id: "daily_morning"
+    cron: "0 8 * * *"          # 每天早上 8:00
+    enabled: false
+    target_type: "channel"     # channel | group | c2c
+    target_id: "YOUR_CHANNEL_ID"
+    message: "☀️ 早上好！今天也要加油哦！"
+  - id: "weekly_summary"
+    cron: "0 18 * * 5"         # 每周五下午 6:00
+    enabled: false
+    target_type: "channel"
+    target_id: "YOUR_CHANNEL_ID"
+    message: "📊 本周总结时间到！祝大家周末愉快！🎉"
+
+# 日志配置
+logging:
+  level: "INFO"    # DEBUG | INFO | WARNING | ERROR
+  file: "data/bot.log"
+  max_size_mb: 10
+  backup_count: 3
+
+# 百度 AI 植物识别（拍照识花/识植物）
+# 申请地址：https://ai.baidu.com/tech/imagerecognition/plant
+baidu:
+  api_key: "YOUR_BAIDU_API_KEY"
+  secret_key: "YOUR_BAIDU_SECRET_KEY"
+  token_cache_file: "data/baidu_token.json"

@@ -1,0 +1,83 @@
+{
+  "id": "zodiac-horoscope-showapi",
+  "name": "生肖运势查询",
+  "version": "1.0.0",
+  "builtin": true,
+  "apiVersion": 1,
+  "description": "ShowAPI 2219-1：按 12 生肖取回今日 / 明日 / 本月运势（桃花、事业、财运、开运小窍门），逐字输出上游字段。官方仅 3 个 query 参数，无按主题 / 按维度筛选参数，不本地编写运势。",
+  "entry": "index.js",
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": true,
+    "label": "生肖与周期",
+    "placeholder": "必填：请指定生肖，如「生肖运势 鼠 今日」「生肖 龙 本月」",
+    "examples": [
+      "生肖运势 鼠 今日",
+      "生肖运势 龙 明日",
+      "生肖运势 猪 本月",
+      "生肖运势 牛",
+      "属相 虎 今日",
+      "生肖运势 hou 本月"
+    ],
+    "maxLength": 40
+  },
+  "output": {
+    "schema": "zodiac-horoscope/v1",
+    "fields": ["schema", "shenxiao", "sx", "period", "periodLabel", "time", "fields", "extra", "resId", "sources", "disclaimer", "replyText"],
+    "cardCover": false
+  },
+  "capabilities": ["query", "single-result", "remote-api", "credential-required", "qq-claim", "required-sx", "official-query-params"],
+  "commands": [
+    {
+      "name": "生肖运势 <生肖> 今日",
+      "description": "只传 sx（官方必填），取回 showapi_res_body.day 今日运势 12 字段",
+      "example": "生肖运势 鼠 今日"
+    },
+    {
+      "name": "生肖运势 <生肖> 明日",
+      "description": "传 sx + needTomorrow=1，取回 showapi_res_body.tomorrow 明日运势 7 字段",
+      "example": "生肖运势 龙 明日"
+    },
+    {
+      "name": "生肖运势 <生肖> 本月",
+      "description": "传 sx + needMonth=1，取回 showapi_res_body.month 本月运势 8 字段",
+      "example": "生肖运势 猪 本月"
+    },
+    {
+      "name": "生肖运势 <生肖>",
+      "description": "省略周期默认今日；生肖必须给出，绝不默认猜一个",
+      "example": "生肖运势 牛"
+    }
+  ],
+  "config": {
+    "apiPaths": ["/2219-1"],
+    "dataSource": "showapi-2219",
+    "officialParams": "官方 OpenAPI 3.0（www.showapi.com/openapi/market/2219.yaml）：paths./2219-1 只有 post；parameters 共 3 个且全部 in:query —— sx(required:true，描述逐字列出 shu/niu/hu/tu/long/she/ma/yang/hou/ji/gou/zhu 十二生肖)、needTomorrow(required:false，1为需要，默认不需要)、needMonth(required:false，1为需要，默认不需要)。鉴权 security: AppKeyAuth(type=apiKey, in=query, name=appKey)，无 appSecret / 签名。Header content-type=application/x-www-form-urlencoded 为非必填，主程序固定。",
+    "officialQueryParams": "三个业务参数全部 in:query，故插件用 spec.query 传参（与 lunar-showapi 的 ymd in:query 修复同口径），spec.form 恒为 {}。绝不把 sx / needTomorrow / needMonth 放进 POST 表单体，也绝不加 appKey（由主程序注入）。",
+    "officialBody": "外层 showapi_res_code / showapi_res_error / showapi_res_id / showapi_fee_num；业务体 showapi_res_body: { ret_code: 0 成功 / 其它失败, remark, shenxiao(生肖中文), sx(属相拼音), day, tomorrow, month }。day 12 字段：time/love_txt/love_star/career_txt/career_star/money_txt/money_star/lucky_noble/lucky_jewelry/lucky_color/lucky_num/lucky_direction；tomorrow 7 字段：time/love_txt/love_star/career_txt/career_star/money_txt/money_star；month 8 字段：time/total_txt/summary_txt/love_txt/career_txt/money_txt/health_txt/advice_txt。字段名逐字取自官方 YAML，不改名。",
+    "noFabricatedParams": "产品页的「桃花、事业、财运」「12生肖注意事项、开运转运小窍门」「提供个性化运势指导」全部是**上游返回字段的内容特征**，不是请求参数：桃花=love_txt/love_star，事业=career_txt/career_star，财运=money_txt/money_star，注意事项/开运窍门=day 的 lucky_* 与 month 的 advice_txt / summary_txt。官方没有任何 topic / type / dimension / scene 参数，插件绝不传文档外参数、绝不按维度本地筛选或补写运势；菜单里的「桃花 / 事业 / 财运」只是字段分组展示名。",
+    "noteField": "缺生肖 / 上游未给对应周期对象 / ret_code 非 0 / showapi_res_code 非 0 / 缺凭据 / 请求失败，一律逐字回原因或静默放行，绝不用内置运势文案、演示数据或本地生成结果兜底",
+    "updateFrequency": "官方页面原文「更新频率：每两小时更新12生肖最新运势」。产品描述里的「每日每月运势」是查询范围（day/tomorrow/month），不是本地缓存周期；本插件不缓存、不内置、每次点击都真调一次。"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/2219-1"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 15000,
+    "maxBytes": 65536,
+    "note": "只调用 ShowAPI 2219-1 一个固定接入点。超时 15000ms 逐字对齐官方 x-read-timeout / x-connect-timeout = 15。AppKey 由主程序从 plugin_credentials 注入 query 参数 appKey，插件拿不到明文。与 recipe-showapi / news-showapi / poetry-showapi / horoscope-showapi / acrostic-showapi / poison-soup-showapi 等在线插件共用同一 showapiAppKey（AppKeyAuth in=query，鉴权完全一致，无需 appSecret / 签名），填一次即可全部使用。"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "trigger": "zodiac-horoscope-intent",
+    "description": "只认「生肖运势 / 生肖 / 属相运势 / 属相」等显式触发词开头的消息，闲聊与其它在线插件业务词一律让位；未给出生肖时返回引导、不消耗 API 额度，绝不默认猜一个生肖"
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

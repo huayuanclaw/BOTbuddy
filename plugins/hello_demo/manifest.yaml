@@ -1,0 +1,14 @@
+name: 问候名言
+category: custom
+description: 提供问候回复和随机名言展示功能
+commands:
+- name: 你好
+  aliases:
+  - hi
+  - hello
+  - helloworld
+- name: 今日名言
+  aliases:
+  - 名言
+  - quote
+auto_generated: true

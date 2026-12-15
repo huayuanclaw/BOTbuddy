@@ -1,0 +1,32 @@
+id: core
+name: 基础系统
+version: 1.0.0
+author: builtin
+category: core
+description: 机器人核心命令（在线/帮助/菜单/登录/分享等），始终启用不可关闭
+builtin: true
+module: core
+entry: commands.py
+dependencies: []
+conflicts: []
+provides:
+- 在线
+- 验证码
+- 菜单
+- 帮助
+- 小程序
+- 绑定
+- 提醒
+- 我的ID
+- 设置管理员
+- 群列表
+- 开启群发
+- 关闭群发
+- 清除定位
+- 我的位置
+- reload
+- 撤回
+- 分享链接
+config:
+  enabled: true
+auto_generated: false

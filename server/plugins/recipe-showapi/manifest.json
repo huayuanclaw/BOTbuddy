@@ -1,0 +1,68 @@
+{
+  "id": "recipe-showapi",
+  "name": "在线菜谱",
+  "version": "1.1.0",
+  "description": "收录十万多条菜谱数据，可按分类或关键词检索，包含菜名、原料 / 配方及制作流程。一级菜单下设二级菜单，检索结果直接在下方生成可点按钮（点菜名直达详情、有下一页即可翻页），结果全部来自真实查询，不内置演示菜谱。",
+  "category": "生活",
+  "author": "BOTbuddy",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "capabilities": ["query", "keyword-search", "category-browse", "detail-by-id", "pagination", "inline-keyboard", "structured-result", "remote-api", "credential-required"],
+  "commands": [
+    {
+      "name": "菜谱",
+      "description": "输入任意菜名或分类关键词，在线检索真实菜谱",
+      "example": "菜谱 佛跳墙"
+    },
+    {
+      "name": "菜谱分类",
+      "description": "查看 ShowAPI 真实三级分类树",
+      "example": "菜谱分类"
+    },
+    {
+      "name": "菜谱详情",
+      "description": "按菜谱 id 或菜名查完整做法",
+      "example": "菜谱详情 5c3dfddfe9b6cc65afc9427e"
+    }
+  ],
+  "input": {
+    "type": "text",
+    "param": "dish",
+    "required": true,
+    "label": "菜名 / 分类词 / 指令",
+    "placeholder": "例如：佛跳墙、菜谱 家常菜、菜谱分类、菜谱详情 <id>",
+    "examples": ["黄金鸡蛋盅", "爆浆鸡蛋", "佛跳墙", "菜谱 家常菜", "菜谱分类", "菜谱分类 热门专题", "菜谱详情 5c3dfddfe9b6cc65afc9427e", "番茄炒蛋怎么做", "菜谱 面条 第2页"],
+    "maxLength": 40
+  },
+  "output": {
+    "schema": "recipe/v1",
+    "fields": ["dish", "summary", "cookingTime", "difficulty", "servings", "ingredients", "steps", "tips", "image", "sources", "replyText", "keyboard", "mode", "query", "matchedBy", "matches", "pagination", "groups"]
+  },
+  "assets": {
+    "dir": "assets",
+    "placeholder": "placeholder.svg"
+  },
+  "config": {
+    "imageSource": "none",
+    "apiPath": "/1164-4",
+    "apiPaths": ["/1164-1", "/1164-2", "/1164-4"],
+    "maxResults": "5",
+    "dataSource": "showapi-1164"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/1164-1", "/1164-2", "/1164-4"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 6500,
+    "maxBytes": 524288,
+    "note": "只调用 ShowAPI 菜谱大全的固定三个接入点；AppKey 由主程序从 plugin_credentials 注入，插件拿不到明文"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "trigger": "dish-intent",
+    "description": "QQ 里直接发任意菜名关键词即真查 1164-4；检索到多道菜时正文下方自动生成可点按钮（每个候选一颗「菜谱详情 <id>」，点击直达详情），上游有下一页/上一页时补「下页菜品 / 上页菜品」按钮；详情页带「返回列表」按钮回到候选。发「菜谱分类」真查 1164-2；发「菜谱详情 <id>」真查 1164-1。一级菜单「菜谱大全」下有二级菜单提供输入前缀与分类入口，不再只回固定示例菜谱。查不到 / 未配置 / 上游失败如实回复，裸菜名试探仍静默放行给 AI"
+  }
+}

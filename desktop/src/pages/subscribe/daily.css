@@ -1,0 +1,68 @@
+/* =========================================================================
+   订阅中心 · 每日早报（.sdl-*）
+   -------------------------------------------------------------------------
+   通用「标签列 + 内容列」网格、胶囊、模块分组一律复用 push.css 的 .psh-*
+   （与「定时内容推送」修好后的版式同款，见该页截图参照），本文件只放
+   每日早报页面专属的容器、时段卡、发送日志与状态语义色。
+
+   修的是版式塌陷，不动任何功能：
+     · 旧版用 .field（单行 flex、标签固定 64px、不换行）承载多行表单，
+       又把 7 个分类 .field 直接嵌进另一个 .field ⇒ 每列被压到 ~40px，
+       胶囊文字逐字竖排、分类名飘在中间、全选/全不选被挤到卡片左下角。
+     · 旧版用 .grid 当两列表单，但 global.css 的 .grid 是 <table> 皮肤，
+       实际不分栏 ⇒ 名称/时间/版式/城市全变成超宽单行。
+     · 旧版未选中模块套 .badge.bad（错误红底），语义与「未选中」相反。
+   全部颜色走「纸语 Paper & Ink」变量，深/亮主题自动跟随，无硬编码色值。
+   ========================================================================= */
+
+.page-subscribe-daily { display: block; max-width: 980px; padding-bottom: 32px; }
+.page-subscribe-daily > h2 { margin: 0 0 8px; font-size: 21px; }
+.page-subscribe-daily > .tabs { margin-top: 14px; }
+
+/* 时段卡是重复卡片：分区标题间距比整页表单收紧，避免一屏全是空白 */
+.page-subscribe-daily .psh-section-title { margin: 16px 0 4px; }
+.page-subscribe-daily .psh-control select,
+.page-subscribe-daily .psh-control .input { width: 100%; }
+
+.sdl-card { padding: 18px 20px 20px; }
+.sdl-period { padding: 18px 20px 20px; }
+.sdl-period + .sdl-period { margin-top: 12px; }
+
+/* 预设时段已存在：中性弱化，不再用「错误红」表达「已添加」 */
+.page-subscribe-daily .psh-chip.is-added {
+  border-color: var(--border-soft); background: var(--bg-1); color: var(--text-3);
+}
+.page-subscribe-daily .psh-chip.is-added:hover { border-color: var(--border); color: var(--text-3); }
+
+/* 失败状态要如实标红：is-off 只表示「停用」，不表示「发送失败」 */
+.page-subscribe-daily .psh-tag.is-err {
+  border-color: var(--err); background: var(--err-soft); color: var(--err-text);
+}
+
+/* 正文预览：与卡片头同一基线，长正文可换行 */
+.sdl-preview { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
+.sdl-preview-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-3); margin-bottom: 8px;
+}
+.sdl-preview .psh-pre { margin: 0; }
+
+/* 发送日志：一行一记录，状态标签与文字不互相挤压 */
+.sdl-log { border-bottom: 1px solid var(--border-soft); }
+.sdl-log:last-child { border-bottom: 0; }
+.sdl-log-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 9px 0; min-width: 0;
+}
+.sdl-log-name { font-size: 13.5px; font-weight: 600; color: var(--text); word-break: break-word; }
+.sdl-log .psh-msg { margin: 0 0 10px; }
+
+/* 总开关：与右侧两列控件同高，不撑破 .psh-control */
+.sdl-switch { margin: 6px 0 0; }
+
+/* 窄屏：push.css 已把 .psh-row/.psh-grid/.psh-cat 退化成单列，这里只收口操作区 */
+@media (max-width: 760px) {
+  .page-subscribe-daily .psh-actions,
+  .page-subscribe-daily .psh-task-ops { justify-content: flex-start; }
+  .sdl-card, .sdl-period { padding: 14px 14px 16px; }
+}

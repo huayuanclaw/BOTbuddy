@@ -1,0 +1,78 @@
+{
+  "schema": "workbuddy.workbench/v1",
+  "id": "botbuddy-personal-workbench",
+  "name": "BOTbuddy 个人工作台",
+  "version": "1.0.0",
+  "description": "BOTbuddy QQ 机器人控制台的云端工作台形态：同一份前端页面、同一套 action 后端，浏览器直接操作，可发布为分享链接供其他用户使用。",
+  "type": "http-service",
+  "entry": "/",
+  "api": "/api",
+  "health": "/workbench/health",
+  "manifest": "/workbench/manifest.json",
+
+  "runtime": {
+    "language": "node",
+    "node": ">=20.12",
+    "port": "PORT",
+    "bind": "0.0.0.0",
+    "installCmd": "npm install --omit=dev",
+    "startCmd": "node index.js",
+    "staticDir": "public",
+    "sourceSyncCmd": "node scripts/sync.js",
+    "verifyCmd": "node scripts/verify-workbench.js",
+    "notes": "public/ 与 runtime/ 由 sync.js 从 desktop/dist 与 server/src 复制，属发布内容，不是可跳过的构建缓存；发布前必须确认随包上传。"
+  },
+
+  "sharing": {
+    "mode": "link",
+    "requireLogin": true,
+    "allowRegistration": true,
+    "registerDeniedMessage": "本工作台未开放自助注册，请联系工作台主人分配账号",
+    "denyActions": [],
+    "recommendedDenyActionsForPublicShare": [
+      "md/broadcast",
+      "task/run",
+      "group/send_message",
+      "channel/send_message",
+      "c2c/send"
+    ],
+    "isolation": "{ownerUserId, botAppId}",
+    "scope": "application-access-only",
+    "description": "共享的是应用访问权，不是主人的数据：每个用户用自己的 JWT 登录，全部业务集合按 {ownerUserId, botAppId} 双键隔离（沿用 server/src/actions/_common.js 的 scope(user) 唯一真源）。"
+  },
+
+  "security": {
+    "secrets": "JWT_SECRET / DEMO_ADMIN_PASSWORD 等一律由平台环境变量注入，不写入本文件、不随包上传",
+    "requiredEnv": ["JWT_SECRET", "DEMO_ADMIN_PASSWORD"],
+    "optionalEnv": [
+      "PORT", "BOTBUDDY_PERSIST_DIR", "BOTBUDDY_PERSIST_COLLS",
+      "SCHEDULER_OFF", "GATEWAY_OFF", "DEMO_ADMIN_PASSWORD", "PUBLIC_API_BASE"
+    ],
+    "externalHosts": [
+      "qq.com", "q.qq.com", "bots.qq.com", "connect.qq.com", "bot.q.qq.com",
+      "api.bot.qq.com", "weixin.qq.com", "mp.weixin.qq.com", "weixin.sogou.com", "sogou.com"
+    ],
+    "passwordPolicy": "Web 端不提供系统级加密存储，credentialSet/Get 一律 fail-closed；密码不写 localStorage。",
+    "highRiskActions": "对外发送类 action 默认保留（与桌面版一致）；面向公网共享前建议把 recommendedDenyActionsForPublicShare 拷进 denyActions。"
+  },
+
+  "capabilities": {
+    "pages": "沿用 desktop/src/main.tsx 注册的全部路由（HashRouter，深链/刷新不白屏）",
+    "actions": "沿用 server/src/actions/index.js 注册的全部 action 与 PUBLIC 白名单",
+    "auth": "JWT + 服务端 authUser 查库，沿用 server/src/auth.js",
+    "storage": "MongoDB 不可用时自动降级为文件型 JSON 集合（server/src/db.js 内存集合 + BOTBUDDY_PERSIST_COLLS=* 落盘）",
+    "cloud": "已开通 WorkBuddy 云服务：LLM 免密钥接入现有 AI 助手（ai/test、ai/chat、自动回复），Database 同步 AI 调用脱敏指标到 workbench_ai_metrics；Auth/Storage 保留原实现未改。公开配置见 cloud-config.json，自检接口 /workbench/cloud/health",
+    "limitedInSharedMode": [
+      "QQ 实时消息网关默认开启（GATEWAY_OFF=0，浏览器内由服务端出站长连接；沙箱 WS 握手与保活已由 /workbench/ws-probe 实测通过）。机器人不回复时先看「事件订阅」是否勾选单聊/群聊事件",
+      "定时推送调度（SCHEDULER_OFF=1，避免多实例重复推送）",
+      "Electron 内嵌 webview 页（QQ 官方登录页网页版不可用，走系统浏览器 + AppID 粘贴；公众号搜文章改走服务端只读搜索 linkparser/wxSearch）",
+      "记住密码（网页无 DPAPI，fail-closed 不落盘）"
+    ]
+  },
+
+  "compatibility": {
+    "desktopEntry": "launch.bat → launch.vbs → Electron → backend.ensure()：不设 WORKBENCH_MODE，行为与改造前完全一致",
+    "apiContract": "POST /api { action, token, ...data } → { ok, code, message, data }，零改动",
+    "dataContract": "集合名与字段名不变；工作台 JSON 落盘与桌面版 MongoDB 文档同构，可互相导入导出"
+  }
+}

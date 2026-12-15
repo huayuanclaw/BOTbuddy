@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+  <rect width="480" height="300" fill="#f3f0e8"/>
+  <rect x="28" y="24" width="424" height="252" rx="12" fill="#fffdf8" stroke="#cfc4b1" stroke-width="2" stroke-dasharray="8 6"/>
+  <circle cx="240" cy="128" r="46" fill="none" stroke="#b9ac97" stroke-width="3"/>
+  <text x="240" y="140" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="40" fill="#b9ac97">吉</text>
+  <path d="M196 184 h88 M240 168 v32" stroke="#d9cdb9" stroke-width="5" stroke-linecap="round"/>
+  <text x="240" y="222" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="20" fill="#7a6c58">暂无号码吉凶配图</text>
+  <text x="240" y="248" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="13" fill="#9a8b74">已使用随插件提供的占位图 · 测算结果以文字为主</text>
+</svg>

@@ -1,0 +1,24 @@
+{
+  "syncedAt": "2026-12-15T01:47:00.028Z",
+  "source": "项目根 desktop/dist + server/src + server/plugins",
+  "tasks": [
+    {
+      "name": "前端构建产物",
+      "from": "desktop/dist",
+      "to": "public",
+      "files": 4
+    },
+    {
+      "name": "后端 action / 数据层",
+      "from": "server/src",
+      "to": "runtime/server/src",
+      "files": 128
+    },
+    {
+      "name": "文件夹型插件",
+      "from": "server/plugins",
+      "to": "runtime/server/plugins",
+      "files": 76
+    }
+  ]
+}

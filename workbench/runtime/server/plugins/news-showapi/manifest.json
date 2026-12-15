@@ -1,0 +1,76 @@
+{
+  "id": "news-showapi",
+  "name": "在线新闻",
+  "version": "1.1.0",
+  "description": "多频道新闻接口，提供新闻频道查询、关键词检索、发布时间检索和热搜榜单四大核心能力，数据约每 5-10 分钟刷新一次。一级菜单下设二级菜单，结果全部来自真实查询，不内置演示新闻。",
+  "category": "资讯",
+  "author": "BOTbuddy",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "capabilities": ["channel-query", "keyword-search", "publish-time-search", "hot-search", "pagination", "structured-result", "remote-api", "credential-required"],
+  "commands": [
+    {
+      "name": "新闻",
+      "description": "新闻频道查询 / 关键词检索 / 按发布时间检索 / 热搜榜单",
+      "example": "查新闻 科技"
+    },
+    {
+      "name": "新闻频道",
+      "description": "真调 109-34 取上游真实频道列表",
+      "example": "新闻频道"
+    },
+    {
+      "name": "新闻时间",
+      "description": "真调 109-36 按发布时间检索（可带两个日期与关键词）",
+      "example": "新闻时间 2026-11-01 2026-11-10 科技"
+    },
+    {
+      "name": "新闻榜",
+      "description": "真调 109-37 取热搜 / 置顶榜单",
+      "example": "新闻榜"
+    }
+  ],
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": true,
+    "label": "新闻关键词 / 频道 / 时间范围 / 指令",
+    "placeholder": "例如：查新闻 科技、新闻频道、新闻时间 2026-11-01 科技、新闻榜",
+    "examples": ["查新闻 科技", "科技新闻", "新闻频道", "新闻时间 2026-11-01 2026-11-10 科技", "新闻时间 2026-11-01 科技 第2页", "新闻榜"],
+    "maxLength": 64
+  },
+  "output": {
+    "schema": "news/v1",
+    "cardCover": true,
+    "fields": ["mode", "query", "keyword", "total", "items", "timeRange", "pagination", "sources", "compliance", "replyText"]
+  },
+  "assets": {
+    "dir": "assets",
+    "placeholder": "placeholder.svg"
+  },
+  "config": {
+    "apiPathChannels": "/109-34",
+    "apiPathQuery": "/109-35",
+    "apiPathTime": "/109-36",
+    "apiPathHot": "/109-37",
+    "apiPaths": ["/109-34", "/109-35", "/109-36", "/109-37"],
+    "maxResults": "30",
+    "dataSource": "showapi-109"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/109-34", "/109-35", "/109-36", "/109-37"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 6500,
+    "maxBytes": 524288,
+    "note": "只调用 ShowAPI 新闻 109 的四个固定接入点；AppKey 由主程序从 plugin_credentials 注入，插件拿不到明文。与 recipe-showapi 等在线插件共用同一 showapiAppKey 凭据（鉴权同为 query 参数 appKey）"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "trigger": "news-intent",
+    "description": "一级菜单「📰 新闻头条」下有二级菜单：输入任意关键词 / 频道查询 / 按发布时间检索 / 热搜榜单四大能力。claim 只认显式「新闻 / 头条 / 热搜 / 热点 / 资讯」意图，其余消息一律不认领，绝不劫持聊天；命中后按意图分派 channels / query / time / hot"
+  }
+}

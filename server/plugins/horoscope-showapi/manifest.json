@@ -1,0 +1,48 @@
+{
+  "id": "horoscope-showapi",
+  "name": "在线星座运势",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "十二星座每日 / 明日 / 本周 / 本月 / 本年度运势查询，直接说出星座名即可触发，结果全部来自真实查询。",
+  "entry": "index.js",
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": true,
+    "label": "星座运势",
+    "placeholder": "如：白羊座 / 金牛座 明日 / 双子座 本周 / 巨蟹座 今年",
+    "examples": ["白羊座", "金牛座 明日", "双子座 本周", "巨蟹座 今年", "狮子座 本月运势"],
+    "maxLength": 40
+  },
+  "output": {
+    "schema": "horoscope/v1",
+    "fields": ["star", "starLabel", "period", "day", "tomorrow", "week", "month", "year", "sources", "disclaimer", "replyText"]
+  },
+  "assets": {
+    "dir": "assets",
+    "placeholder": "placeholder.svg"
+  },
+  "config": {
+    "apiPath": "/872-1",
+    "dataSource": "showapi-872"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/872-1"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 6500,
+    "maxBytes": 524288,
+    "note": "只调用 ShowAPI 星座运势查询 872-1；AppKey 由主程序从 plugin_credentials 注入，插件拿不到明文。与 recipe-showapi / news-showapi / health-showapi / dream-showapi / disease-showapi / hotsearch-showapi / poetry-showapi / lunar-showapi / number-fortune-showapi / horoscope-pairing-showapi 共用同一份 showapiAppKey 凭据（鉴权同为 query 参数 appKey）"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "description": "只认含十二星座之一（白羊座 / 金牛座 / … / 双鱼座，或对应拼音 baiyang…shuangyu）且非配对意图的消息；命中后按给定周期（缺省返回今日 / 明日 / 本周 / 本月 / 本年度全部，可选明日·本周·本月·本年度）查 872-1。含两个星座或「配对 / 速配」词的诉求由 horoscope-pairing-showapi 优先接管"
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

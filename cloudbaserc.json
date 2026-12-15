@@ -1,0 +1,68 @@
+{
+  "envId": "cloudbase-d8gcdoa9h7d98e3aa",
+  "functionRoot": "cloudfunctions",
+  "functions": [
+    {
+      "name": "qq-bot-webhook",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 15,
+      "installDependency": true,
+      "ignore": ["node_modules", "*.bak*", "*副本*"]
+    },
+    {
+      "name": "qq-bot-api",
+      "runtime": "Nodejs16.13",
+      "handler": "index.main",
+      "timeout": 60,
+      "installDependency": true,
+      "ignore": ["node_modules", "*.bak*", "*副本*"],
+      "envVariables": {
+        "QQ_APP_ID": "{{env.QQ_APP_ID}}",
+        "QQ_APP_SECRET": "{{env.QQ_APP_SECRET}}",
+        "WEBHOOK_URL": "https://cloudbase-d8gcdoa9h7d98e3aa-1425488670.ap-shanghai.app.tcloudbase.com/webhook",
+        "BILI_LANDING": "https://cloudbase-d8gcdoa9h7d98e3aa-1425488670.tcloudbaseapp.com"
+      }
+    },
+    {
+      "name": "qq-bot-scheduler",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 70,
+      "installDependency": true,
+      "ignore": ["node_modules", "*.bak*", "*副本*"]
+    },
+    {
+      "name": "points-migrate",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 60,
+      "installDependency": true,
+      "ignore": ["node_modules", "*.bak*", "*副本*"]
+    },
+    {
+      "name": "gardenApi",
+      "runtime": "Nodejs16.13",
+      "handler": "index.main",
+      "timeout": 60,
+      "installDependency": true,
+      "ignore": ["node_modules", "*.bak*", "*副本*"]
+    },
+    {
+      "name": "gardenSeed",
+      "runtime": "Nodejs16.13",
+      "handler": "index.main",
+      "timeout": 60,
+      "installDependency": true,
+      "ignore": ["node_modules", "*.bak*", "*副本*"]
+    },
+    {
+      "name": "huahuaSeed",
+      "runtime": "Nodejs16.13",
+      "handler": "index.main",
+      "timeout": 60,
+      "installDependency": true,
+      "ignore": ["node_modules", "*.bak*", "*副本*"]
+    }
+  ]
+}

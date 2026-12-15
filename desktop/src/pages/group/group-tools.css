@@ -1,0 +1,188 @@
+/* =========================================================================
+   群工具中心 / 通用配置页 ·「纸语 Paper & Ink」专用版式（.gt-*）
+   -------------------------------------------------------------------------
+   🚨 命名空间只作用于 .page-group-tools / .page-group-tool-detail，
+      不覆盖 global.css，也不影响 Group.page.tsx 的 .gec-* / .gsm-*。
+   🚨 颜色一律走设计系统变量（深/亮主题自动同步），禁止硬编码深色弹层、
+      微信绿边框与 Element 橙；图标一律线性单色，位置由 .ico-accent 收口。
+   🚨 旧版把「深色 #1c1c33 弹层 + 彩色 emoji + 绿色左边框」直接内联在页面里，
+      与软件其余页面割裂；本文件把版式收回 CSS，页面只保留结构与数据契约。
+   ========================================================================= */
+
+.page-group-tools, .page-group-tool-detail { max-width: 1080px; }
+
+/* ── 页头 / 概览 ───────────────────────────────────────────── */
+.gt-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.gt-head h2 { margin: 0; font-size: 21px; }
+.gt-head .gt-head-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.gt-summary { color: var(--text-2); font-size: 13px; line-height: 1.7; margin: 2px 0 8px; }
+.gt-meta { color: var(--text-3); font-size: 12px; line-height: 1.7; }
+.gt-section-label {
+  margin: 16px 0 8px; font-size: 11.5px; letter-spacing: 1.5px;
+  color: var(--text-3); text-transform: uppercase;
+}
+.page-group-tools > .bar { max-width: 360px; }
+
+/* 三态 / 门控提示：与 .card 同源，但用左侧 3px 语义竖条区分级别 */
+.gt-notice {
+  border: 1px solid var(--border-soft); border-left: 3px solid var(--border);
+  border-radius: var(--radius); background: var(--bg-1); color: var(--text-2);
+  padding: 12px 14px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.8;
+  box-shadow: var(--shadow-sm);
+}
+.gt-notice b { display: block; color: var(--text); font-weight: 600; margin-bottom: 4px; }
+.gt-notice.is-warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.gt-notice.is-err { border-left-color: var(--err); background: var(--err-soft); }
+.gt-notice .btn-row { margin: 10px 0 0; }
+
+/* ── 4 张分类卡：与侧栏 .nav-item.active 同源（浅底 + accent 左竖条）── */
+.gt-cats { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.gt-cat {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
+  margin-bottom: 0; padding: 14px 15px; cursor: pointer;
+  border: 1px solid var(--border-soft); border-left: 3px solid transparent;
+  transition: background .14s, border-color .14s, transform .08s;
+}
+.gt-cat:hover { background: var(--bg-hover); border-color: var(--border); }
+.gt-cat.is-active {
+  border-left-color: var(--accent); background: var(--accent-soft);
+  border-top-color: var(--border); border-right-color: var(--border); border-bottom-color: var(--border);
+}
+.gt-cat-top { display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0; }
+.gt-cat-name { font-weight: 600; font-size: 14px; color: var(--text); flex: 1; min-width: 0; }
+.gt-cat-desc {
+  font-size: 11.5px; color: var(--text-3); line-height: 1.6;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.gt-count {
+  flex-shrink: 0; padding: 2px 9px; border-radius: 999px;
+  background: var(--bg-2); border: 1px solid var(--border-soft);
+  color: var(--text-2); font-size: 11px; font-weight: 600;
+}
+.gt-cat.is-active .gt-count { border-color: var(--accent); color: var(--accent); }
+/* 28×28 方形图标座：单色线性图标居中，去掉 .ico-accent 默认右距 */
+.gt-ico {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: var(--radius-sm);
+  background: var(--bg-2); border: 1px solid var(--border-soft);
+  color: var(--accent);
+}
+.gt-ico .ico-accent { margin-right: 0; color: inherit; }
+.gt-cat.is-active .gt-ico { background: var(--bg-1); border-color: var(--accent); }
+.gt-ico.is-lg { width: 38px; height: 38px; }
+
+/* 分类页签：沿用全局 .tabs/.tab 皮肤，只把图标对齐 */
+.page-group-tools > .tabs > .tab { white-space: nowrap; }
+.page-group-tools > .tabs > .tab .ico-accent { margin-right: 1px; }
+
+/* ── 磁贴网格：不再 180px 挤 4 列导致状态徽标换行溢出 ─────────── */
+.gt-grid { grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 12px; }
+.gt-tile {
+  display: flex; flex-direction: column; gap: 8px;
+  margin-bottom: 0; padding: 14px 15px; min-width: 0; cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background .14s, border-color .14s, transform .08s, box-shadow .14s;
+}
+.gt-tile:hover {
+  background: var(--bg-hover); border-left-color: var(--accent);
+  transform: translateY(-1px); box-shadow: var(--shadow);
+}
+.gt-tile-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.gt-tile-name {
+  flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.gt-tile-head .badge { flex-shrink: 0; cursor: default; font-size: 11px; padding: 3px 9px; }
+.gt-tile-desc {
+  font-size: 12px; color: var(--text-2); line-height: 1.65; min-height: 20px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.gt-tile-cmd {
+  display: flex; align-items: center; gap: 4px; min-width: 0;
+  font-size: 11.5px; color: var(--text-3); line-height: 1.6;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.gt-tile-cmd .ico-accent { margin-right: 2px; }
+.gt-tile-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: auto; padding-top: 9px; border-top: 1px solid var(--border-soft);
+  font-size: 11px; color: var(--text-3);
+}
+.gt-tile-foot .ico-accent { margin-right: 0; color: var(--text-3); }
+.gt-tile:hover .gt-tile-foot .ico-accent { color: var(--accent); }
+
+/* ── 详情弹层：纸语卡片，替代旧版深色 #1c1c33 内联弹窗 ─────────── */
+.gt-mask {
+  position: fixed; inset: 0; z-index: 9000; padding: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .46);
+}
+.gt-dialog {
+  display: flex; flex-direction: column;
+  width: 560px; max-width: 94%; max-height: 86vh;
+  background: var(--bg-1); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.gt-dialog-head {
+  display: flex; align-items: center; gap: 11px; flex-shrink: 0;
+  padding: 14px 18px; border-bottom: 1px solid var(--border-soft);
+}
+.gt-dialog-title { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.gt-dialog-title b { font-family: var(--font-serif); font-size: 17px; font-weight: 600; }
+.gt-dialog-sub { font-size: 11.5px; color: var(--text-3); }
+.gt-dialog-head .badge { flex-shrink: 0; cursor: default; }
+.gt-dialog-body { padding: 4px 18px 18px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.gt-detail-text { margin: 0; font-size: 12.5px; line-height: 1.85; color: var(--text-2); }
+.gt-highlights { list-style: none; margin: 0; padding: 0; }
+.gt-highlights li {
+  position: relative; padding: 3px 0 3px 14px;
+  font-size: 12.5px; line-height: 1.7; color: var(--text-2);
+}
+.gt-highlights li::before {
+  content: ''; position: absolute; left: 2px; top: 12px;
+  width: 4px; height: 4px; border-radius: 50%; background: var(--accent);
+}
+.gt-kv {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px;
+  align-items: start; padding: 9px 0;
+  border-top: 1px solid var(--border-soft); font-size: 12.5px;
+}
+.gt-kv > label { color: var(--text-3); font-size: 12px; white-space: nowrap; padding-top: 2px; }
+.gt-kv > span, .gt-kv > code { min-width: 0; color: var(--text); word-break: break-all; }
+.gt-kv .pre { margin: 0; padding: 7px 10px; }
+.gt-path { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); }
+.gt-dialog-foot {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex-shrink: 0;
+  padding: 13px 18px; border-top: 1px solid var(--border-soft); background: var(--bg-2);
+}
+.gt-foot-hint { flex: 1 1 180px; font-size: 11.5px; line-height: 1.6; color: var(--text-3); }
+.gt-dialog-foot .btn { white-space: nowrap; }
+.gt-dialog-foot .ico-accent { color: inherit; }
+
+/* ── 通用配置页：头部卡 / 表单 / 结果行 ───────────────────────── */
+.gt-detail-head { display: flex; flex-direction: column; gap: 8px; }
+.gt-detail-head-top { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
+.gt-detail-head-top b { font-family: var(--font-serif); font-size: 17px; }
+.gt-detail-head .badge { cursor: default; }
+.gt-detail-head ul { margin: 2px 0 0; padding-left: 18px; }
+.gt-detail-head li { font-size: 12px; line-height: 1.8; color: var(--text-2); }
+/* 单行 .field 不改类名，只把标签拓宽、说明换行，避免长字段名逐字竖排 */
+.page-group-tool-detail .field { flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
+.page-group-tool-detail .field > label { width: 92px; padding-top: 10px; line-height: 1.5; white-space: normal; }
+.page-group-tool-detail .field > .input,
+.page-group-tool-detail .field > select { flex: 1 1 220px; min-width: 0; margin: 0; }
+.page-group-tool-detail .field > .meta { flex-basis: 100%; padding-left: 104px; line-height: 1.6; }
+.gt-line { font-size: 12px; line-height: 1.8; color: var(--text-2); padding-left: 12px; position: relative; }
+.gt-line::before { content: ''; position: absolute; left: 2px; top: 10px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+
+/* ── 窄窗口退化 ─────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .gt-cats, .gt-grid { grid-template-columns: 1fr; }
+  .gt-head .gt-head-actions { margin-left: 0; }
+  .gt-dialog { width: 100%; max-width: 100%; }
+  .gt-kv { grid-template-columns: 1fr; gap: 4px; }
+  .gt-kv > label { padding-top: 0; }
+  .page-group-tool-detail .field > label { width: 100%; padding-top: 0; }
+  .page-group-tool-detail .field > .meta { padding-left: 0; }
+}

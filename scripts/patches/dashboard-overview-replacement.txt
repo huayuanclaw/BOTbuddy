@@ -1,0 +1,221 @@
+// ── 超时执行器（根治 dashboard/overview 偶发 ESOCKETTIMEDOUT）──
+// 任一异步操作（DB 查询 / 外部 token 网络请求）超过 ms 一律回退 fallback，
+// 既不抛出也不挂起，确保函数始终在数秒内返回。
+const __WT_SENTINEL = Symbol('wt')
+function withTimeout(promise, ms, fallback) {
+  let timer = null
+  const t = new Promise((resolve) => { timer = setTimeout(() => resolve(__WT_SENTINEL), ms) })
+  return Promise.race([promise, t]).then((r) => {
+    if (timer) clearTimeout(timer)
+    return (r === __WT_SENTINEL) ? fallback : r
+  }).catch(() => fallback)
+}
+
+async function handleDashboardOverview(event) {
+  try {
+    const now = new Date()
+    const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).setHours(0, 0, 0, 0)
+    const oneHourAgo = Date.now() - 3600000
+
+    const scope = await _resolveActiveBot(event)
+    const isAnonymous = !scope.user
+    const isSystemBot = _isSystemBot(scope)
+    const showSystemMetrics = isAnonymous || isSystemBot
+
+    // 1) 读快照（带超时，优先本机器人专属文档）
+    let stats = {}
+    let statsIsOwn = false
+    try {
+      if (scope.bot && scope.bot.appId) {
+        const r = await withTimeout(
+          db.collection(COL_DASHBOARD).where({ _botAppId: scope.bot.appId }).limit(1).get(),
+          3000, { data: [] })
+        stats = (r.data && r.data[0]) || null
+        if (stats && stats._id) statsIsOwn = true
+      }
+      if (!stats || !stats._id) {
+        const g = await withTimeout(
+          db.collection(COL_DASHBOARD).orderBy('_updateTime', 'desc').limit(1).get(),
+          3000, { data: [] })
+        stats = (g.data && g.data[0]) || {}
+      }
+    } catch (e) {
+      stats = {}
+    }
+
+    const dashAppId = scope.bot ? scope.bot.appId : (process.env.QQ_APP_ID || '').trim()
+
+    // 2) 聚合指标：全部「带超时 + 并行」，单点慢/失败不影响整体（根治 ESOCKETTIMEDOUT）
+    const [commRes, grpRes, logRes] = await Promise.all([
+      withTimeout((async () => {
+        const userSet = new Set()
+        const pts = await db.collection(COL_COMMUNITY_POINTS).limit(500).get()
+        ;(pts.data || []).forEach(u => { if (u.userKey || u.openid) userSet.add(u.userKey || u.openid) })
+        const gardens = await db.collection('garden_state').limit(500).get()
+        ;(gardens.data || []).forEach(g => { if (g.userKey || g._openid) userSet.add(g.userKey || g._openid) })
+        try {
+          const cmds = await db.collection(COL_CMD_HISTORY).orderBy('_createTime', 'desc').limit(200).get()
+          ;(cmds.data || []).filter(c => {
+            const t = c._createTime || c.timestamp || c.time
+            return t && (t >= today0 || (new Date(t).getTime() >= today0))
+          }).forEach(c => { if (c.userKey || c.from) userSet.add(c.userKey || c.from) })
+        } catch (e) {}
+        return userSet.size
+      })(), 1500, 0),
+      withTimeout(
+        db.collection(COL_KNOWN_GROUPS).where(_botMatchWhere(dashAppId)).limit(500).get()
+          .then(r => (r.data || []).length),
+        1500, 0),
+      withTimeout(
+        db.collection(COL_LOGS).where(_botLogWhere(dashAppId)).orderBy('_createTime', 'desc').limit(100).get()
+          .then(r => (r.data || []).filter(l => {
+            const t = l._createTime || l.timestamp || l.time
+            const lvl = (l.level || l.type || '').toLowerCase()
+            return lvl === 'error' && t && ((t instanceof Date ? t.getTime() : new Date(t).getTime()) > oneHourAgo)
+          }).length),
+        1500, 0)
+    ])
+    const agg = { activeUsers: commRes || 0, activeGroups: grpRes || 0, errors1h: logRes || 0 }
+
+    // 模块统计：带超时
+    try {
+      const moduleState = await withTimeout(_moduleEnabledState(dashAppId), 1500, null)
+      const enabledIds = moduleState ? Object.keys(moduleState).filter(k => moduleState[k]) : null
+      agg.modulesEnabled = enabledIds ? (enabledIds.length + '/8') : '8/8'
+    } catch (e) {
+      agg.modulesEnabled = '8/8'
+    }
+    agg.pluginCount = 0
+
+    // 3) 身份字段：以「当前用户自己的机器人」为准
+    let botName, appId, environment, botStatus, lastError = ''
+    if (scope.bot) {
+      botName = scope.bot.nickname || scope.bot.appId || '我的机器人'
+      appId = scope.bot.appId || ''
+      environment = scope.bot.environment || 'production'
+      botStatus = (scope.bot.status === 'online' || scope.bot.status === 'ok') ? 'online' : (scope.bot.status || 'offline')
+      lastError = scope.bot.lastError || ''
+    } else if (showSystemMetrics) {
+      botName = stats.botName || '同城助手机器人'
+      appId = stats.appId || (process.env.QQ_APP_ID || '')
+      environment = stats.environment || 'production'
+      botStatus = stats.status || 'unknown'
+    } else {
+      botName = ''
+      appId = ''
+      environment = 'production'
+      botStatus = 'no_bot'
+    }
+
+    // 4) 运行时计数
+    const ownStats = statsIsOwn ? stats : null
+
+    // Token：纯展示字段，best-effort + 短超时，绝不阻塞（外部网络调用）
+    let tokenAge = ''
+    try {
+      const qq = require('./qq_api')
+      if (isSystemBot) {
+        tokenAge = await withTimeout(qq.getToken(), 2500, null) ? '已获取' : ''
+      } else if (scope.bot && scope.bot.appSecret) {
+        const client = qq.createClient(scope.bot.appId, scope.bot.appSecret)
+        tokenAge = await withTimeout(client._getToken(), 2500, null) ? '已获取' : ''
+      }
+    } catch (_) { /* token 获取失败不阻断 */ }
+
+    // Webhook 连接状态
+    const hasHeartbeat = ownStats && (ownStats.ts || ownStats._updateTime)
+    const lastHeartbeatMs = hasHeartbeat
+      ? ((ownStats.ts || ownStats._updateTime) instanceof Date
+          ? (ownStats.ts || ownStats._updateTime).getTime()
+          : Number(ownStats.ts || ownStats._updateTime))
+      : 0
+    const isRecentHeartbeat = lastHeartbeatMs > 0 && (Date.now() - lastHeartbeatMs < 5 * 60 * 1000)
+
+    const sysMetrics = showSystemMetrics ? {
+      status: stats.status || 'unknown',
+      pid: stats.pid || null,
+      uptime: stats.uptime || 0,
+      wsConnected: stats.mode === 'webhook' ? true : (stats.wsConnected || false),
+      tokenAge: tokenAge || stats.tokenAge || '',
+      memoryMB: stats.memoryMB || 0,
+      mode: 'webhook',
+      todayMessages: stats.todayMessages || 0,
+      todayCommands: stats.todayCommands || 0,
+      hotGroups: stats.hotGroups || [],
+      lastError: stats.lastError || null,
+      broadcastGroups: stats.broadcastGroups || 0,
+      templateCount: stats.templateCount || 0,
+      pendingEvents: stats.pendingEvents || 0
+    } : {
+      status: botStatus,
+      pid: null,
+      uptime: 0,
+      wsConnected: isRecentHeartbeat,
+      tokenAge: tokenAge,
+      memoryMB: 0,
+      mode: 'webhook',
+      todayMessages: ownStats ? (ownStats.todayMessages || 0) : 0,
+      todayCommands: ownStats ? (ownStats.todayCommands || 0) : 0,
+      hotGroups: [],
+      lastError: null,
+      broadcastGroups: 0,
+      templateCount: 0,
+      pendingEvents: 0
+    }
+
+    // 本机器人实时在线心跳
+    let lastActive = null
+    let liveOnline = false
+    if (statsIsOwn && stats) {
+      const tsRaw = stats.ts || stats._updateTime || null
+      if (tsRaw) {
+        const tsMs = (tsRaw instanceof Date) ? tsRaw.getTime() : Number(tsRaw)
+        if (!isNaN(tsMs)) {
+          lastActive = tsMs
+          liveOnline = (Date.now() - tsMs) < 5 * 60 * 1000
+        }
+      }
+    }
+
+    // 5) 组装结果
+    const result = {
+      ...sysMetrics,
+      botName,
+      appId,
+      environment,
+      botStatus,
+      lastError,
+      lastActive: lastActive || null,
+      liveOnline: liveOnline,
+      activeUsers: agg.activeUsers,
+      activeGroups: agg.activeGroups,
+      errors1h: agg.errors1h,
+      pluginCount: agg.pluginCount,
+      modulesEnabled: agg.modulesEnabled,
+      _updateTime: stats._updateTime || null,
+      scopedTo: scope.bot ? scope.bot.appId : (isAnonymous ? 'system' : 'none'),
+      perUser: !!(scope.bot && !isSystemBot),
+      needsBot: !!(scope.user && !scope.bot)
+    }
+
+    // 6) 回写（带超时，失败不影响返回）
+    try {
+      const snapId = (stats && stats._id) ? stats._id : 'current'
+      await withTimeout(
+        db.collection(COL_DASHBOARD).doc(snapId).update({
+          data: {
+            activeUsers: agg.activeUsers,
+            activeGroups: agg.activeGroups,
+            errors1h: agg.errors1h,
+            modulesEnabled: agg.modulesEnabled,
+            pluginCount: agg.pluginCount,
+            _updateTime: new Date()
+          }
+        }), 2000, null)
+    } catch (e) {}
+
+    return ok(result)
+  } catch (e) {
+    return fail('读取仪表盘数据失败: ' + e.message, 502)
+  }
+}

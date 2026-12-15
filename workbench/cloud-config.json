@@ -1,0 +1,7 @@
+{
+  "_comment": "由 workbuddy_cloud_service 激活时返回的 publicConfig 原样落盘；这些是应用面向终端用户的公开值，可随包发布。严禁在此写入任何长期密钥、服务端凭据或内部环境 ID。",
+  "resourceId": "wbcs_5eIA6jirf9eDAL3ZFawGsO",
+  "endpoint": "https://botbuddy-workbench.app.workbuddy.host",
+  "oauthRelayBaseUrl": "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+  "publishableKey": "wbpk_bHytHFWYUs7rPd03HgYRje_N1A0Z9DNnrOJ46zebQc9QpPiWlH2sxVl"
+}

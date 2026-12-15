@@ -1,0 +1,270 @@
+/* 消息页（/c2c）局部样式：主体在 layout.css 的 qq-* 里，这里只放页面级微调。 */
+
+/* 会话页占满 .content.content-full，不允许被父级滚动条挤压 */
+.qq-chat { height: 100%; }
+
+/* 头像在消息流里的「我」用强调色底，和对方区分开 */
+.qq-msg.out .qq-msg-av { background: var(--accent-soft); color: var(--accent); }
+
+/* 群聊出站本地回显：虚线边框，明示「官方无回读接口，以本地记录为准」 */
+.qq-msg.out .qq-bubble .qq-local-tag { font-size: 10.5px; opacity: .8; }
+
+/* ── 频道私信（左栏第三个分段）──
+   三段挤在一行：字号略降 + 内边距收紧，避免「频道私信」被截断。 */
+.qq-seg button { padding: 6px 2px; font-size: 12.5px; white-space: nowrap; }
+
+.qq-dm-bar { display: flex; gap: 6px; padding: 2px 4px 8px; align-items: center; }
+.qq-dm-bar select {
+  flex: 1; min-width: 0; height: 30px; padding: 0 8px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg-1); color: var(--text); font-size: 12.5px; font-family: inherit; outline: none;
+}
+.qq-dm-bar select:focus { border-color: var(--accent); }
+.qq-dm-btn {
+  flex-shrink: 0; height: 30px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg-2); color: var(--text-2);
+  font-size: 12.5px; font-family: inherit;
+}
+.qq-dm-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--accent); border-color: var(--accent); }
+.qq-dm-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.qq-dm-hint {
+  margin: 0 4px 8px; padding: 7px 9px; border-radius: 8px;
+  background: var(--bg-2); color: var(--text-2); font-size: 11.5px; line-height: 1.6;
+  word-break: break-word;
+}
+.qq-dm-count { padding: 0 8px 6px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.qq-dm-more {
+  width: calc(100% - 8px); margin: 4px 4px 8px; padding: 7px 0; cursor: pointer;
+  border: 1px dashed var(--border); border-radius: 8px; background: transparent;
+  color: var(--text-2); font-size: 12px; font-family: inherit;
+}
+.qq-dm-more:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.qq-dm-more:disabled { opacity: .5; cursor: not-allowed; }
+
+/* 头像加载失败回退：藏掉 <img> 后不能只剩一块灰底，用 data-i 的首字占位。
+   触发场景：频道成员头像是官方给的明文 http，CSP/网络拦掉时 onError 会走这里。 */
+.qq-peer-av.av-fb::after,
+.qq-msg-av.av-fb::after {
+  content: attr(data-i);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+  line-height: 1;
+}
+
+/* ── 气泡正文的官方 Markdown 渲染（QqMarkdown）──
+   气泡容器是 white-space:pre-wrap（纯文本回退用），块级渲染必须关掉，
+   否则块与块之间的源码换行会再叠一层空行。颜色一律 inherit / currentColor：
+   出站气泡是深底浅字、入站是浅底深字，写死颜色必有一侧看不见。 */
+.qq-md { white-space: normal; }
+.qq-md > *:first-child { margin-top: 0; }
+.qq-md > *:last-child { margin-bottom: 0; }
+.qq-md-p { margin: 0 0 7px; }
+.qq-md-h { margin: 2px 0 7px; font-weight: 700; line-height: 1.4; }
+.qq-md-h1 { font-size: 16px; }
+.qq-md-h2 { font-size: 15px; }
+.qq-md-h3 { font-size: 14.5px; }
+.qq-md-h4, .qq-md-h5, .qq-md-h6 { font-size: 14px; }
+.qq-md-quote {
+  margin: 5px 0 7px; padding: 2px 0 2px 10px;
+  border-left: 3px solid currentColor; opacity: .8;
+}
+.qq-md-hr { height: 1px; margin: 8px 0; background: currentColor; opacity: .22; border: 0; }
+.qq-md-code {
+  padding: 1px 5px; border-radius: 4px; background: rgba(127, 127, 127, .2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px;
+}
+.qq-md-pre {
+  margin: 6px 0; padding: 8px 10px; border-radius: 8px; overflow: auto;
+  background: rgba(127, 127, 127, .16); white-space: pre;
+}
+.qq-md-pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+.qq-md-list { margin: 4px 0 7px; }
+.qq-md-li { display: flex; gap: 6px; align-items: flex-start; margin: 1px 0; }
+.qq-md-li-mark { flex-shrink: 0; min-width: 13px; opacity: .85; font-variant-numeric: tabular-nums; }
+.qq-md-li-body { min-width: 0; }
+.qq-md-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.qq-msg:not(.out) .qq-md-link { color: var(--accent); }
+.qq-md-img { max-width: 100%; max-height: 220px; border-radius: 7px; display: block; margin: 5px 0; }
+.qq-md-empty { opacity: .7; }
+
+/* ── 内联键盘（QQ 回复下方那排按钮）──
+   与 QQ 视觉一致：白底、主色描边、主色文字，行内等宽平铺。 */
+.qq-kb { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.qq-kb-row { display: flex; gap: 6px; }
+.qq-kb-btn {
+  flex: 1 1 0; min-width: 0; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--bg-1); color: var(--accent);
+  font-family: inherit; font-size: 12.5px; line-height: 1.4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.qq-kb-btn:hover:not(:disabled) { background: var(--accent-soft); }
+.qq-kb-btn:active { transform: translateY(1px); }
+
+
+
+
+/* ── 会话内「网络素材」面板（原富媒体页的搜索 / 直链）──
+   挂在 .qq-composer（position:relative）上方；聊天页与频道页共用，所以用 qq-mpop 前缀。 */
+.qq-mpop {
+  position: absolute; left: 8px; right: 8px; bottom: calc(100% + 6px);
+  z-index: 30; max-height: 60vh; overflow: auto;
+  padding: 10px 12px 12px; border-radius: 10px;
+  background: var(--bg-1); border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+  color: var(--text-1); font-size: 12.5px;
+}
+.qq-mpop-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.qq-mpop-head b { font-size: 13px; }
+.qq-mpop-head span { color: var(--text-2); font-size: 11.5px; }
+.qq-mpop-x {
+  margin-left: auto; border: 0; background: transparent; color: var(--text-2);
+  cursor: pointer; padding: 2px; display: inline-flex;
+}
+.qq-mpop-tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.qq-mpop-tabs button {
+  padding: 4px 10px; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px;
+  border: 1px solid var(--border); background: transparent; color: var(--text-2);
+}
+.qq-mpop-tabs button.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.qq-mpop-limit { margin-left: auto; color: var(--text-2); font-size: 11px; }
+.qq-mpop-chips { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.qq-mpop-chips button {
+  padding: 3px 9px; border-radius: 20px; cursor: pointer; font-family: inherit; font-size: 12px;
+  border: 1px solid var(--border); background: transparent; color: var(--text-2);
+}
+.qq-mpop-chips button.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.qq-mpop-row { display: flex; gap: 6px; }
+.qq-mpop-row input {
+  flex: 1 1 0; min-width: 0; padding: 6px 9px; border-radius: 7px; font-family: inherit; font-size: 12.5px;
+  border: 1px solid var(--border); background: var(--bg-2, transparent); color: var(--text-1);
+}
+.qq-mpop-go {
+  flex: 0 0 auto; padding: 6px 12px; border-radius: 7px; cursor: pointer; font-family: inherit; font-size: 12.5px;
+  border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent);
+}
+.qq-mpop-go:disabled { opacity: .5; cursor: default; }
+.qq-mpop-note { margin-top: 7px; color: var(--text-2); font-size: 11.5px; line-height: 1.6; }
+.qq-mpop-err { margin-top: 7px; color: #c0392b; font-size: 11.5px; line-height: 1.6; }
+/* 说明文字：空态提示有一份落在 .qq-mpop-list（grid，列宽 minmax(78px,1fr)）里，
+   不写 grid-column 就会被压成一列 78px 的竖排字（截图里那种「一列一个字」）。
+   行高与最大宽度一起给，长句才有正常的阅读节奏。 */
+.qq-mpop-empty {
+  grid-column: 1 / -1;
+  margin-top: 8px; color: var(--text-2); font-size: 11.5px;
+  line-height: 1.75; max-width: 640px;
+}
+.qq-mpop-empty b { color: var(--text-1); font-weight: 600; }
+.qq-mpop-empty em {
+  display: block; font-style: normal; margin-top: 3px;
+  padding-left: 8px; border-left: 2px solid var(--border);
+}
+.qq-mpop-list {
+  margin-top: 8px; display: grid; gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+}
+.qq-mpop-thumb {
+  position: relative; padding: 0; border: 1px solid var(--border); border-radius: 8px;
+  overflow: hidden; cursor: pointer; background: var(--bg-2, transparent); aspect-ratio: 1 / 1;
+}
+.qq-mpop-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qq-mpop-thumb span {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0;
+  font-size: 11px; color: #fff; background: rgba(0, 0, 0, .45);
+}
+.qq-mpop-thumb:hover span { background: var(--accent); }
+.qq-mpop-item {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px;
+}
+.qq-mpop-item-t {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* 是按钮不是纯文字：去掉默认按钮外观，但保留可点语义与手型（点它=打开原网页并回填直链） */
+  padding: 0; border: 0; background: transparent; font-family: inherit; font-size: inherit;
+  color: var(--text-1); text-align: left; cursor: pointer;
+}
+.qq-mpop-item-t:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+/* 次要动作（打开网页 / 不能直发）用弱化描边，别和「发送」抢注意力 */
+.qq-mpop-go.ghost { border-color: var(--border); background: transparent; color: var(--text-2); }
+.qq-mpop-go.ghost:hover { border-color: var(--accent); color: var(--accent); }
+.qq-mpop-item-s { flex: 0 0 auto; color: var(--text-2); font-size: 11px; }
+/* 表单页（频道图片发送）用文档流，不浮层 */
+.qq-mpop-inline { position: static; margin-top: 8px; max-height: 420px; }
+/* 已确认取不到的图：置灰 + 虚线 + 「失效」，别再让用户反复点（点一次就知道了） */
+.qq-mpop-thumb.dead { cursor: not-allowed; border-style: dashed; }
+.qq-mpop-thumb.dead img { filter: grayscale(1); opacity: .38; }
+.qq-mpop-thumb.dead span { background: #8a8f99; }
+.qq-mpop-thumb:disabled { cursor: default; }
+
+/* ── 频道私信的引用消息与附件（官方 message_type=103 / attachments）──
+   引用块压在正文上方；附件按类型分别呈现（图片直显，其余给文件名与打开链接）。 */
+.qq-bubble .qq-quote {
+  margin-bottom: 6px; padding: 6px 9px; border-left: 3px solid var(--border);
+  background: var(--bg-2); border-radius: 0 8px 8px 0;
+  font-size: 11.5px; line-height: 1.6; color: var(--text-3); word-break: break-word;
+}
+.qq-bubble .qq-media-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.qq-bubble .qq-media-img {
+  display: block; max-width: 240px; max-height: 240px; width: auto; height: auto;
+  border-radius: 10px; object-fit: cover; background: var(--bg-2);
+}
+.qq-bubble .qq-media-file { font-size: 11.5px; color: var(--text-2); line-height: 1.6; }
+.qq-bubble .qq-media-file a { color: var(--accent); }
+
+/* ── 真富媒体气泡（msg_type=7）：图片 / 语音 / 视频 ──
+   QQ 端直接出图、出可播放的语音条；桌面端用发送时留档的 mediaPreview 渲染同一份内容。 */
+.qq-bubble .qq-bubble-img {
+  display: block; max-width: 260px; max-height: 260px; width: auto; height: auto;
+  border-radius: 10px; object-fit: cover; background: var(--bg-2);
+}
+.qq-media-audio, .qq-media-video {
+  min-width: 210px; max-width: 300px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg-2);
+}
+.qq-media-cap {
+  margin-bottom: 6px; font-size: 11.5px; color: var(--text-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.qq-media-audio audio { display: block; width: 100%; height: 34px; }
+.qq-media-video video { display: block; width: 100%; max-height: 220px; border-radius: 6px; background: #000; }
+.qq-media-fallback {
+  display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  color: var(--text-1); font-size: 12.5px;
+}
+.qq-media-fallback em { font-style: normal; color: var(--text-2); font-size: 11px; }
+
+/* ── 单聊消息接收开关（官方 C2C_MSG_RECEIVE / C2C_MSG_REJECT）──
+   会话信息抽屉里的说明块：必须显式写前景色，暗色主题下不能变成白底白字。 */
+.qq-info .qq-info-tip {
+  margin: 8px 0 0; padding: 8px 10px; border-radius: 8px;
+  background: var(--bg-2); color: var(--text-2);
+  font-size: 11.5px; line-height: 1.7; word-break: break-word;
+}
+.qq-info .qq-info-tip.qq-info-warn {
+  background: var(--accent-soft); color: var(--text-1);
+  border: 1px solid var(--border);
+}
+.qq-info .qq-info-tip > div { margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* ── 消息气泡撤回（官方 DELETE /v2/users|groups/.../messages/{id}、DELETE /dms/{gid}/messages/{id}）
+   按钮悬停才显形，不占消息流高度；确认态常显，避免「点了没反应」。
+   前景一律走语义变量，暗色/浅色主题都不会白底白字。 */
+.qq-msg-body { position: relative; }
+.qq-recall-btn {
+  position: absolute; right: 0; top: 100%; margin-top: 1px;
+  padding: 1px 7px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg-2); color: var(--text-2);
+  font-size: 11px; line-height: 1.6; cursor: pointer;
+  opacity: 0; transition: opacity .15s; z-index: 2;
+}
+.qq-msg:hover .qq-recall-btn, .qq-recall-btn:hover,
+.qq-recall-btn.confirm, .qq-recall-btn:focus-visible { opacity: 1; }
+.qq-recall-btn:hover { color: var(--accent); border-color: var(--accent); }
+.qq-recall-btn.confirm {
+  color: var(--text-1); background: var(--accent-soft); border-color: var(--accent);
+}
+.qq-recall-btn:disabled { cursor: default; opacity: .75; }
+.qq-bubble.recalled { border-style: dashed; background: var(--bg-2); }
+.qq-recalled-hint { color: var(--text-2); font-size: 12px; font-style: italic; }
+.qq-recall-hidden { display: none; }

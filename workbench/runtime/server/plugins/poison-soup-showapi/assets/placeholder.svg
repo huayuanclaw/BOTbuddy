@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="毒鸡汤占位图">
+  <rect width="96" height="96" rx="16" fill="#f2eee9"/>
+  <rect x="14" y="12" width="68" height="72" rx="6" fill="#fffdfa" stroke="#d6cbbd" stroke-width="2"/>
+  <g fill="#5d5148" font-family="serif" font-size="15" text-anchor="middle">
+    <text x="48" y="34">毒</text>
+    <text x="48" y="52">鸡</text>
+    <text x="48" y="70">汤</text>
+  </g>
+</svg>

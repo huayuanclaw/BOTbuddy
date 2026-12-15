@@ -1,0 +1,133 @@
+{
+  "name": "botbuddy-desktop",
+  "version": "1.0.0",
+  "description": "BOTbuddy 桌面版（Electron + React），由微信小程序迁移而来",
+  "main": "electron/main.js",
+  "author": "BOTbuddy",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "start": "npm run electron:dev",
+    "server": "node ../server/src/index.js",
+    "electron:dev": "vite build && node scripts/run-electron.js",
+    "electron:build": "vite build && electron-builder --win nsis",
+    "electron:start": "node scripts/run-electron.js",
+    "update:manifest": "node scripts/generate-update-manifest.js",
+    "release": "npm run electron:build && npm run update:manifest"
+  },
+  "build": {
+    "appId": "com.botbuddy.desktop",
+    "productName": "BOTbuddy",
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "assets/**/*"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "asar": true,
+    "extraResources": [
+      {
+        "from": "../server",
+        "to": "server",
+        "filter": [
+          "**/*",
+          "!**/*.log",
+          "!.data/**",
+          "!**/node_modules/.cache/**",
+          "!.env",
+          "!**/.env"
+        ]
+      },
+      {
+        "from": "../.tools/mongodb/mongodb-win32-x86_64-windows-9.0.4/bin",
+        "to": "mongod",
+        "filter": [
+          "mongod.exe",
+          "msvcp140.dll",
+          "vcruntime140.dll",
+          "vcruntime140_1.dll"
+        ]
+      },
+      {
+        "from": "../config.example.yaml",
+        "to": "config-template/config.example.yaml"
+      },
+      {
+        "from": "../config.prod.yaml",
+        "to": "config-template/config.prod.yaml"
+      },
+      {
+        "from": "assets/seed-data.json",
+        "to": "seed-data/seed-data.json"
+      },
+      {
+        "from": "assets/icon.ico",
+        "to": "assets/icon.ico"
+      },
+      {
+        "from": "update.config.json",
+        "to": "update-config/update.config.json"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "dmg": {
+      "contents": []
+    }
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.0"
+  }
+}

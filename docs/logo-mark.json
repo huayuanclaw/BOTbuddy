@@ -1,0 +1,24 @@
+{
+  "brand": {
+    "name_zh": "",
+    "name_en": "BOTbuddy"
+  },
+  "palette": {
+    "primary": "#1E3A8A",
+    "structural": "#0B1437",
+    "accent": "#06B6D4",
+    "panel": "#F3F0E8"
+  },
+  "canvas": 100,
+  "min_size_px": 24,
+  "motif": [
+    {"type": "rect", "x": 38, "y": 34, "w": 24, "h": 30, "r": 6, "fill": "primary"},
+    {"type": "circle", "cx": 44, "cy": 28, "r": 2.5, "fill": "accent"},
+    {"type": "circle", "cx": 56, "cy": 28, "r": 2.5, "fill": "accent"},
+    {"type": "rect", "x": 43, "y": 42, "w": 5, "h": 5, "r": 1.5, "fill": "panel"},
+    {"type": "rect", "x": 52, "y": 42, "w": 5, "h": 5, "r": 1.5, "fill": "panel"},
+    {"type": "ellipse", "cx": 61, "cy": 55, "rx": 5, "ry": 3.5, "fill": "accent"}
+  ],
+  "notes": "Derived from the tech-style BOTbuddy app icon. Primary family P1: a rounded deep-indigo block reading as both robot head and device screen. Supporting family S1 (BOT): two glowing accent dots on top suggesting antenna tips. Supporting family S2 (buddy): a small accent ellipse overlapping the lower-right, reading as a chat bubble / companion notification. Rhythm: two ivory cells inside the screen act as eyes/group-grid at once. Total 6 primitives, traceable to High-scored spatial facts only."
+}
+

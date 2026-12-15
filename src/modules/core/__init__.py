@@ -1,0 +1,2 @@
+"""插件包 core（独立子包 + 入口自注册）。"""
+from . import commands  # 导入即触发本包命令自注册

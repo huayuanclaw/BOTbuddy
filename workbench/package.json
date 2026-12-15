@@ -1,0 +1,25 @@
+{
+  "name": "botbuddy-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BOTbuddy 个人工作台：单端口 HTTP 服务，静态托管 React SPA + 原后端 action 分发",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "sync": "node scripts/sync.js",
+    "verify": "node scripts/verify-workbench.js",
+    "smoke": "node scripts/smoke-workbench.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@tencent-ai/workbuddy-cloud-sdk": "^0.1.4-dev.71e5d1e.202611161655",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "node-cron": "^3.0.3",
+    "ws": "^8.23.0"
+  }
+}

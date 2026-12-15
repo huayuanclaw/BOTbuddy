@@ -1,0 +1,82 @@
+{
+  "id": "acrostic-showapi",
+  "name": "藏头诗生成",
+  "version": "1.0.0",
+  "builtin": true,
+  "apiVersion": 1,
+  "description": "输入关键字即可生成藏头、藏尾、藏中、递增、递减诗句，支持五言 / 七言与三种押韵方式，适用于情书、祝福等场景。诗句全部来自真实上游生成，不内置任何诗句数据。",
+  "entry": "index.js",
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": true,
+    "label": "藏头诗创作",
+    "placeholder": "如：藏头 易源数据 / 藏尾 七言 生日快乐 / 藏中 五言 押韵2 一帆风顺",
+    "examples": [
+      "藏头 易源数据",
+      "藏尾 七言 生日快乐",
+      "藏中 五言 押韵2 一帆风顺",
+      "递增 五言 心想事成",
+      "递减 七言 双句押韵 万事如意",
+      "作诗 藏头 五言 情书"
+    ],
+    "maxLength": 40
+  },
+  "output": {
+    "schema": "acrostic/v1",
+    "fields": ["key", "num", "numLabel", "type", "typeLabel", "yayuntype", "rhymeLabel", "poems", "count", "summary", "sources", "disclaimer", "replyText"],
+    "cardCover": false
+  },
+  "capabilities": ["generate", "structured-result", "remote-api", "credential-required", "qq-claim", "arbitrary-keyword"],
+  "commands": [
+    {
+      "name": "藏头 <关键字>",
+      "description": "默认五言 · 藏头 · 双句一压；关键字最多 8 字",
+      "example": "藏头 易源数据"
+    },
+    {
+      "name": "藏尾 <五言|七言> <关键字>",
+      "description": "type=2 藏尾；num=5/7 可选",
+      "example": "藏尾 七言 生日快乐"
+    },
+    {
+      "name": "藏中 / 递增 / 递减 <关键字>",
+      "description": "分别对应官方 type=3 / 4 / 5",
+      "example": "递增 五言 心想事成"
+    },
+    {
+      "name": "押韵1 / 押韵2 / 押韵3",
+      "description": "yayuntype=1 双句一压 / 2 双句押韵 / 3 一三四押；也接受官方中文写法",
+      "example": "藏头 七言 押韵2 一帆风顺"
+    }
+  ],
+  "config": {
+    "apiPaths": ["/950-1"],
+    "dataSource": "showapi-950",
+    "officialParams": "num(5|7) / type(1藏头 2藏尾 3藏中 4递增 5递减) / yayuntype(1双句一压 2双句押韵 3一三四押) / key(最多八字)，四者均为必填 String",
+    "officialBody": "showapi_res_body: { ret_code: 0 成功, list: string[] 生成的多组诗句 }",
+    "noFabricatedParams": "官方产品描述提到「支持选词、押韵、褒贬优先」，但 OpenAPI 3.0 文档只有上述 4 个请求参数。选词由用户输入的 key 完成，押韵对应 yayuntype，褒贬倾向属上游生成模型的内置表现，官方未提供独立开关 —— 插件绝不臆造参数、绝不本地编造诗句。",
+    "noteField": "上游未给 list / ret_code 非 0 / showapi_res_code 非 0 / 缺凭据 / 上游失败，一律逐字回错误或静默放行，绝不用演示诗句兜底",
+    "maxReplyChars": "1800（诗句逐条原样输出，超长按整行截断并显式标注）"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/950-1"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 8000,
+    "maxBytes": 262144,
+    "note": "只调用 ShowAPI 950-1 一个固定接入点；AppKey 由主程序从 plugin_credentials 注入 query 参数 appKey，插件拿不到明文。与 recipe-showapi / news-showapi / poetry-showapi / horoscope-showapi 等既有在线插件共用同一 showapiAppKey 凭据（AppKeyAuth in=query，鉴权完全一致，无需 appSecret / 签名），填一次即可全部使用。"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "trigger": "acrostic-intent",
+    "description": "只认「藏头 / 藏尾 / 藏中 / 递增 / 递减 / 作诗 / 藏头诗」显式前缀且带关键字的消息，其余一律不认领，绝不劫持聊天；关键字由用户自己输入（即选词），五言七言 / 三种押韵作为参数词解析后真调 950-1"
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

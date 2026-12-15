@@ -1,0 +1,1128 @@
+<view class="admin-page">
+  <!-- 权限校验中 -->
+  <view class="loading-wrap" wx:if="{{checkingPermission}}">
+    <text class="loading-text">正在验证管理权限...</text>
+  </view>
+
+  <!-- 权限不足 -->
+  <view class="error-wrap" wx:elif="{{!isAdmin && permissionError}}">
+    <text class="error-icon">🔒</text>
+    <text class="error-title">权限不足</text>
+    <text class="error-msg">{{permissionError}}</text>
+  </view>
+
+  <!-- 主内容 -->
+  <block wx:else>
+    <!-- Tab 导航 -->
+    <scroll-view class="tab-scroll" scroll-x enable-flex>
+      <view
+        class="tab-item {{activeTab===item?'tab-active':''}}"
+        wx:for="{{tabs}}" wx:key="*this"
+        bindtap="switchTab" data-tab="{{item}}"
+      >{{item==='overview'?'概览':item==='users'?'用户':item==='bots'?'机器人':item==='commands'?'命令库':item==='mdmsg'?'📨Markdown':item==='system'?'系统设置':'事件'}}</view>
+    </scroll-view>
+
+    <!-- ═══ 概览 Tab ═══ -->
+    <block wx:if="{{activeTab==='overview'}}">
+      <!-- 系统状态卡片 -->
+      <view class="card status-card">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-sig mi-c-cyan"></view>系统状态</view>
+          <view class="refresh-btn" bindtap="onRefresh" wx:if="{{!loading}}">🔄</view>
+          <view class="refresh-btn muted" wx:else>⏳</view>
+        </view>
+        <view class="status-grid">
+          <view class="status-cell">
+            <text class="status-dot {{systemStatus.webhookDotClass||(systemStatus.webhookOnline?'dot-green':'dot-red')}}"></text>
+            <text class="status-label">Webhook</text>
+            <text class="status-val">{{systemStatus.webhookStateText||(systemStatus.webhookOnline?'在线':'离线')}}</text>
+          </view>
+          <view class="status-cell">
+            <text class="status-dot {{systemStatus.apiHealthy?'dot-green':'dot-red'}}"></text>
+            <text class="status-label">API</text>
+            <text class="status-val">{{systemStatus.apiHealthy?'正常':'异常'}}</text>
+          </view>
+          <view class="status-cell status-cell-link" bindtap="showCollectionModal">
+            <text class="status-dot dot-blue"></text>
+            <text class="status-label">集合数</text>
+            <text class="status-val">{{systemStatus.dbCollections||'--'}}</text>
+            <text class="status-hint">点我查看明细 ›</text>
+          </view>
+          <view class="status-cell">
+            <text class="status-dot dot-gray"></text>
+            <text class="status-label">心跳</text>
+            <text class="status-val">{{systemStatus.lastHeartbeat||'--'}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 统计卡片 -->
+      <view class="card stats-card">
+        <view class="card-header"><view class="card-title"><view class="mi mi-wave mi-c-cyan"></view>数据统计</view></view>
+        <view class="stats-grid">
+          <view class="stat-item" bindtap="goUserManage">
+            <text class="stat-num">{{stats.totalUsers}}</text>
+            <text class="stat-label">注册用户</text>
+          </view>
+          <view class="stat-item" bindtap="goBotManage">
+            <text class="stat-num">{{stats.totalBots}}</text>
+            <text class="stat-label">绑定机器人</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-num">{{stats.totalMessages}}</text>
+            <text class="stat-label">消息总数</text>
+          </view>
+          <view class="stat-item stat-item-link" bindtap="showGroupsModal">
+            <text class="stat-num">{{stats.totalGroups}}</text>
+            <text class="stat-label">已加入群</text>
+            <text class="stat-hint">查看明细 ›</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-num">{{stats.totalC2CSessions}}</text>
+            <text class="stat-label">私聊会话</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-num">{{stats.dashboardUptimeText}}</text>
+            <text class="stat-label">在线时长</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 快捷操作 -->
+      <view class="card quick-card">
+        <view class="card-header"><view class="card-title"><view class="mi mi-cube mi-c-cyan"></view>快捷操作</view></view>
+        <view class="quick-grid">
+          <view class="quick-btn" bindtap="goUserManage">
+            <view class="mi mi-people mi-c-cyan quick-icon"></view>
+            <text class="quick-text">用户管理</text>
+          </view>
+          <view class="quick-btn" bindtap="goBotManage">
+            <view class="mi mi-cube mi-c-cyan quick-icon"></view>
+            <text class="quick-text">机器人管理</text>
+          </view>
+          <view class="quick-btn" bindtap="goCommands">
+            <view class="mi mi-msg mi-c-cyan quick-icon"></view>
+            <text class="quick-text">命令库</text>
+          </view>
+          <view class="quick-btn" bindtap="goEnvCheck">
+            <view class="mi mi-sig mi-c-cyan quick-icon"></view>
+            <text class="quick-text">环境检查</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 最近事件 -->
+      <view class="card events-card" wx:if="{{recentEvents.length>0}}">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-clock mi-c-cyan"></view>最近事件</view>
+          <text class="card-sub">{{recentEvents.length}} 条</text>
+        </view>
+        <view class="event-list">
+          <view class="event-row" wx:for="{{recentEvents}}" wx:key="_id">
+            <text class="event-time">{{item._timeText||'--'}}</text>
+            <text class="event-type {{item.type||''}}">{{item.type||'event'}}</text>
+            <text class="event-desc">{{item.summary||item.message||'--'}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ═══ 用户 Tab（用户列表） ═══ -->
+    <block wx:if="{{activeTab==='users'}}">
+      <!-- 搜索栏 -->
+      <view class="card search-card">
+        <view class="search-row">
+          <input class="search-input" placeholder="搜索用户名/邮箱/昵称"
+                 value="{{userSearchKeyword}}" bindinput="onUserSearchInput"
+                 confirm-type="search" bindconfirm="onUserSearch" />
+          <view class="search-btn" bindtap="onUserSearch">🔍</view>
+        </view>
+        <view class="search-info">
+          共 {{userTotal}} 位用户 · 第 {{userPage}}/{{userTotalPages||1}} 页
+        </view>
+      </view>
+
+      <!-- 用户列表 -->
+      <view class="card user-list-card">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-people mi-c-cyan"></view>用户列表</view>
+          <view class="header-actions">
+            <view class="action-chip" bindtap="openMergeDialog">🔗 合并账号</view>
+            <view class="refresh-btn" bindtap="loadUsers" wx:if="{{!userLoading}}">🔄</view>
+            <view class="refresh-btn muted" wx:else>⏳</view>
+          </view>
+        </view>
+
+        <!-- 加载中 -->
+        <view class="loading-hint" wx:if="{{userLoading && userList.length===0}}">
+          正在加载用户列表...
+        </view>
+
+        <!-- 空结果 -->
+        <view class="empty-hint" wx:elif="{{!userLoading && userList.length===0}}">
+          {{userSearchKeyword?'未找到匹配用户':'暂无注册用户'}}
+        </view>
+
+        <!-- 列表 -->
+        <view class="user-list" wx:else>
+          <view class="user-row" wx:for="{{userList}}" wx:key="userId">
+            <!-- 头像/首字 -->
+            <view class="user-avatar">{{item.nickname[0]||item.username[0]||'?'}}</view>
+            <!-- 信息列 -->
+            <view class="user-info">
+              <view class="user-name-row">
+                <text class="user-name">{{item.nickname||item.username||'--'}}</text>
+                <text class="user-badge {{item.role==='admin'?'badge-admin':(item.isAdmin?'badge-admin':'')}}"
+                      wx:if="{{item.role==='admin'||item.isAdmin}}">管理员</text>
+                <text class="user-badge badge-guest" wx:if="{{item.isGuest}}">游客</text>
+              </view>
+              <text class="user-sub">@{{item.username}} · {{item.loginType==='wechat'?'微信':item.loginType==='qq'?'QQ':'用户名'}}</text>
+              <text class="user-email" wx:if="{{item.email}}">📧 {{item.email}}</text>
+              <text class="user-time">注册：{{item._createTimeText||'--'}} · 最后登录：{{item._lastLoginText||'从未'}}</text>
+            </view>
+            <!-- 操作列 -->
+            <view class="user-actions">
+              <switch checked="{{item.isAdmin}}" color="#4f46e5"
+                      data-user-id="{{item.userId}}"
+                      data-current="{{item.isAdmin}}"
+                      bindchange="toggleUserRole"
+                      wx:if="{{item.userId!==currentUserId}}" />
+              <text class="self-label" wx:else>自己</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 分页 -->
+        <view class="pagination" wx:if="{{userTotalPages>1}}">
+          <view class="page-btn {{userPage<=1?'disabled':''}}" bindtap="userPrevPage">◀ 上一页</view>
+          <text class="page-info">{{userPage}}/{{userTotalPages}}</text>
+          <view class="page-btn {{userPage>=userTotalPages?'disabled':''}}" bindtap="userNextPage">下一页 ▶</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ═══ 机器人 Tab（机器人列表） ═══ -->
+    <block wx:if="{{activeTab==='bots'}}">
+      <!-- 搜索栏 -->
+      <view class="card search-card">
+        <view class="search-row">
+          <input class="search-input" placeholder="搜索机器人昵称/AppID/用户ID"
+                 value="{{botSearchKeyword}}" bindinput="onBotSearchInput"
+                 confirm-type="search" bindconfirm="onBotSearch" />
+          <view class="search-btn" bindtap="onBotSearch">🔍</view>
+        </view>
+        <view class="search-info">
+          共 {{botTotal}} 台机器人 · 第 {{botPage}}/{{botTotalPages||1}} 页
+        </view>
+      </view>
+
+      <!-- 机器人列表 -->
+      <view class="card bot-list-card">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-cube mi-c-cyan"></view><text>机器人列表</text></view>
+          <view class="refresh-btn" bindtap="loadBots" wx:if="{{!botLoading}}">🔄</view>
+          <view class="refresh-btn muted" wx:else>⏳</view>
+        </view>
+
+        <view class="loading-hint" wx:if="{{botLoading && botList.length===0}}">
+          正在加载机器人列表...
+        </view>
+
+        <view class="empty-hint" wx:elif="{{!botLoading && botList.length===0}}">
+          {{botSearchKeyword?'未找到匹配机器人':'暂无已绑定机器人'}}
+        </view>
+
+        <view class="user-list" wx:else>
+          <view class="user-row" wx:for="{{botList}}" wx:key="id">
+            <!-- 机器人图标 -->
+            <image class="bot-avatar" src="{{item.ownerAvatar || '/assets/bot.png'}}" mode="aspectFill" binderror="onBotAvatarError" data-idx="{{index}}"></image>
+            <!-- 信息列 -->
+            <view class="user-info">
+              <view class="user-name-row">
+                <text class="user-name">{{item.nickname}}</text>
+                <text class="user-badge {{item.isActive?'badge-active':'badge-inactive'}}">{{item.isActive?'活跃':'离线'}}</text>
+              </view>
+              <text class="user-sub">AppID: {{item.appId}} · 环境: {{item.environment}}</text>
+              <text class="user-email">👤 所属用户：{{item.ownerName}}</text>
+              <text class="user-time">绑定时间：{{item._createTimeText||'--'}}</text>
+            </view>
+            <!-- 状态指示 -->
+            <view class="user-actions">
+              <text class="status-text {{item.isActive?'text-green':'text-gray'}}">{{item.status||'unknown'}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 分页 -->
+        <view class="pagination" wx:if="{{botTotalPages>1}}">
+          <view class="page-btn {{botPage<=1?'disabled':''}}" bindtap="botPrevPage">◀ 上一页</view>
+          <text class="page-info">{{botPage}}/{{botTotalPages}}</text>
+          <view class="page-btn {{botPage>=botTotalPages?'disabled':''}}" bindtap="botNextPage">下一页 ▶</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ═══ 命令库 Tab（超管编辑系统默认） ═══ -->
+    <block wx:if="{{activeTab==='commands'}}">
+      <view class="card cmds-card">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-cube mi-c-cyan"></view>系统默认命令库 ({{cmdTotal}})</view>
+          <view class="cmd-title-actions">
+            <view class="action-btn btn-teal btn-sm" bindtap="openExport">📤 数据导出</view>
+            <view class="action-btn btn-blue btn-sm" bindtap="addCustomCmd">+ 添加自定义命令</view>
+            <view class="action-btn btn-purple btn-sm" bindtap="importFromPlugin">📦 从插件导入</view>
+            <view class="action-btn btn-orange btn-sm" bindtap="openJsonImport">📋 从JSON导入</view>
+            <view class="action-btn btn-green btn-sm" bindtap="reloadCmdCatalog">🔄 刷新</view>
+          </view>
+        </view>
+        <view class="cmd-isolate-tip">⚙️ 此处编辑的命令将作为<strong>系统默认</strong>，保存后所有用户和机器人均使用此配置。普通用户在「命令库」页的修改仅影响个人覆盖，不会改动此处。</view>
+
+        <!-- 数据源高级设置：普通用户用云端即可，默认收起；非云端态自动展开，避免状态被藏住 -->
+        <view class="adv-toggle" bindtap="toggleCmdAdv" hover-class="adv-toggle-press" hover-stay-time="90">
+          <view class="mi mi-key mi-c-cyan"></view>
+          <text class="adv-toggle-title">数据源高级设置</text>
+          <text wx:if="{{!(cmdAdvOpen || cmdSource!=='cloud')}}" class="adv-toggle-cur">{{cmdSourceHint || '云端命令库'}}</text>
+          <text class="adv-toggle-arrow {{(cmdAdvOpen || cmdSource!=='cloud')?'is-open':''}}">›</text>
+        </view>
+        <view wx:if="{{cmdAdvOpen || cmdSource!=='cloud'}}" class="adv-body">
+          <view class="cmd-source-bar">
+            <view class="t-head"><view class="mi mi-inbox mi-c-cyan"></view><text class="cmd-source-label">数据源：</text></view>
+            <view class="cmd-source-tabs">
+              <view class="cmd-source-tab {{cmdSource==='cloud'?'cmd-source-tab-on':''}}"
+                    hover-class="cmd-source-tab-hover" hover-stay-time="90"
+                    bindtap="switchCmdSource" data-mode="cloud">☁️ 云端</view>
+              <view class="cmd-source-tab {{cmdSource==='merged'?'cmd-source-tab-on':''}}"
+                    hover-class="cmd-source-tab-hover" hover-stay-time="90"
+                    bindtap="switchCmdSource" data-mode="merged">🔀 云端+镜像</view>
+              <view class="cmd-source-tab {{cmdSource==='local'?'cmd-source-tab-on':''}}"
+                    hover-class="cmd-source-tab-hover" hover-stay-time="90"
+                    bindtap="switchCmdSource" data-mode="local">📥 qq_bot 镜像</view>
+              <view class="cmd-source-tab cmd-source-refresh"
+                    hover-class="cmd-source-tab-hover" hover-stay-time="90"
+                    bindtap="reloadFromLocal">🔄 重载镜像</view>
+            </view>
+            <text class="cmd-source-hint">{{cmdSourceHint || '云端命令库'}}</text>
+          </view>
+        </view>
+
+        <!-- 搜索 -->
+        <view class="cmd-search-bar">
+          <input class="form-input cmd-search-input" value="{{cmdSearch}}" placeholder="搜索命令 / 别名 / 说明" bindinput="onCmdSearch"/>
+          <view wx:if="{{cmdSearch}}" class="cmd-search-clear" bindtap="clearCmdSearch">✕</view>
+        </view>
+
+        <!-- 数据源状态提示（非阻断）：与下面的错误框分离，提示出现时命令列表照常显示 -->
+        <view wx:if="{{cmdNotice}}" class="cmd-notice cmd-notice-{{cmdNoticeType}}">
+          <text class="cmd-notice-text">{{cmdNoticeType==='warn'?'⚠️':'ℹ️'}} {{cmdNotice}}</text>
+          <view wx:if="{{cmdNoticeAction==='cloud'}}" class="cmd-notice-action"
+                hover-class="cmd-notice-action-hover" hover-stay-time="90"
+                bindtap="switchToCloud">回到云端</view>
+        </view>
+
+        <!-- 加载中 -->
+        <view wx:if="{{cmdLoading}}" class="loading-hint">加载命令库...</view>
+
+        <!-- 加载失败（阻断式：连本地镜像都不可用，列表确实无法渲染） -->
+        <view wx:elif="{{cmdError}}" class="cmd-error-box">
+          <text class="cmd-error-text">⚠️ {{cmdError}}</text>
+          <view class="action-btn btn-orange btn-sm" style="margin-top:12rpx" bindtap="reloadCmdCatalog">重试（读取云端）</view>
+        </view>
+
+        <!-- 空数据（给出可点出口，避免「没结果」变成死路） -->
+        <view wx:elif="{{cmdView.length===0}}" class="empty-state">
+          <text>{{cmdEmptyText}}</text>
+          <view wx:if="{{cmdSearch}}" class="empty-cta" hover-class="empty-cta-press" hover-stay-time="90" bindtap="clearCmdSearch">清空搜索</view>
+          <view wx:else class="empty-cta" hover-class="empty-cta-press" hover-stay-time="90" bindtap="reloadCmdCatalog">重新加载命令库</view>
+        </view>
+
+        <!-- 命令列表 -->
+        <view wx:else class="cmd-module-list">
+          <block wx:for="{{cmdView}}" wx:key="id">
+            <view class="cmd-module">
+              <view class="cmd-module-header" bindtap="toggleModule" data-id="{{item.id}}">
+                <view class="cmd-module-title">
+                  <text class="cmd-module-name">{{item.name}}</text>
+                  <text class="cmd-module-count">{{item.count}} / {{item.totalCount}} 条</text>
+                </view>
+                <view class="cmd-module-right">
+                  <view class="cmd-switch {{item.enabled?'cmd-switch-on':'cmd-switch-off'}}"
+                        catchtap="toggleModuleSwitch" data-id="{{item.id}}" data-enabled="{{item.enabled}}">
+                    {{item.enabled?'启用':'停用'}}
+                  </view>
+                  <text class="cmd-module-toggle">{{item.expanded?'▾':'▸'}}</text>
+                </view>
+              </view>
+
+              <view wx:if="{{item.expanded}}" class="cmd-list">
+                <view wx:for="{{item.commands}}" wx:key="name" wx:for-item="cmd"
+                      class="cmd-item {{cmd.enabled?'':'cmd-item-off'}}">
+                  <!-- 主区：点击编辑 -->
+                  <view class="cmd-item-main" bindtap="editSysCmd" data-item="{{cmd}}">
+                    <view class="cmd-item-head">
+                      <text class="cmd-dot">{{cmd.enabled?'🟢':'⚪'}}</text>
+                      <text class="cmd-name">/{{cmd.name}}</text>
+                      <text wx:if="{{!cmd.builtin}}" class="badge badge-purple">自定义</text>
+                      <text wx:if="{{cmd.levelText}}" class="badge badge-orange">{{cmd.levelText}}</text>
+                    </view>
+                    <view wx:if="{{cmd.aliasText}}" class="cmd-aliases">别名：{{cmd.aliasText}}</view>
+                    <view class="cmd-desc">{{cmd.description || '(暂无说明)'}}</view>
+                    <view wx:if="{{cmd.reply}}" class="cmd-reply-preview">{{cmd.reply.slice(0, 80)}}{{cmd.reply.length>80?'...':''}}</view>
+                  </view>
+
+                  <!-- 操作：启用/停用 -->
+                  <view class="cmd-item-actions">
+                    <view class="cmd-act" catchtap="toggleCmd" data-name="{{cmd.name}}" data-enabled="{{cmd.enabled}}">
+                      {{cmd.enabled?'停用':'启用'}}
+                    </view>
+                    <view class="cmd-act cmd-act-edit" catchtap="editSysCmd" data-item="{{cmd}}">✎ 编辑</view>
+                  </view>
+                </view>
+              </view>
+            </view>
+          </block>
+        </view>
+      </view>
+      <view class="cmd-tip">💡 点击命令行 → 编辑系统默认配置；修改后点「保存」即全局生效</view>
+    </block>
+
+    <!-- ═══ 系统设置 Tab（SMTP 管理等，仅超级管理员） ═══ -->
+    <block wx:if="{{activeTab==='system'}}">
+      <!-- SMTP 配置卡片 -->
+      <view class="card smtp-card">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-msg mi-c-cyan"></view>SMTP 发件配置</view>
+          <text class="card-sub" wx:if="{{smtpLoaded}}">已配置 · {{smtp._updatedAt||'未知时间'}}</text>
+          <view class="refresh-btn" bindtap="loadSmtpConfig" wx:if="{{!smtpLoading}}">🔄</view>
+          <view class="refresh-btn muted" wx:else>⏳</view>
+        </view>
+
+        <!-- 加载中 -->
+        <view class="loading-hint" wx:if="{{smtpLoading && !smtpLoaded}}">
+          正在加载 SMTP 配置...
+        </view>
+
+        <!-- 表单 -->
+        <block wx:elif="{{smtpLoaded || !smtpLoading}}">
+          <view class="form-group">
+            <text class="form-label">SMTP 服务器:</text>
+            <input class="form-input" value="{{smtp.server}}" placeholder="smtp.qq.com" bindinput="onSmtpServer"/>
+          </view>
+          <view class="form-group">
+            <text class="form-label">端口:</text>
+            <input class="form-input" value="{{smtp.port}}" type="number" placeholder="465" bindinput="onSmtpPort"/>
+          </view>
+          <view class="form-group">
+            <text class="form-label">用户名:</text>
+            <input class="form-input" value="{{smtp.username}}" placeholder="邮箱地址" bindinput="onSmtpUser"/>
+          </view>
+          <view class="form-group">
+            <text class="form-label">密码:</text>
+            <input class="form-input" value="{{smtp.password}}" password="{{true}}" placeholder="授权码或密码（********=保留原值）" bindinput="onSmtpPass"/>
+          </view>
+          <view class="form-group">
+            <text class="form-label">发件人:</text>
+            <input class="form-input" value="{{smtp.sender}}" placeholder="默认同用户名" bindinput="onSmtpSender"/>
+          </view>
+          <view class="form-group">
+            <text class="form-label">收件测试邮箱:</text>
+            <input class="form-input" value="{{smtp.recipient}}" placeholder="测试邮件接收地址" bindinput="onSmtpRecipient"/>
+          </view>
+          <view class="checkbox-row" style="margin-bottom:16rpx;">
+            <checkbox value="tls" checked="{{smtp.useTls}}" bindchange="onSmtpTls" color="#07c160"/>
+            <text class="checkbox-label">使用 TLS (STARTTLS)</text>
+            <checkbox value="ssl" checked="{{smtp.useSsl}}" bindchange="onSmtpSsl" color="#07c160" style="margin-left:24rpx;"/>
+            <text class="checkbox-label">使用 SSL</text>
+          </view>
+          <text class="form-hint">提示：587/25 端口通常选 TLS；465 端口选 SSL。</text>
+
+          <view class="btn-row" style="margin-top:16rpx;">
+            <view class="action-btn btn-green" bindtap="saveSmtp" wx:if="{{!savingSmtp}}">💾 保存 SMTP</view>
+            <view class="action-btn btn-muted" wx:else>保存中...</view>
+            <view class="action-btn btn-teal" bindtap="testSmtp" wx:if="{{!testingSmtp}}">📧 测试邮件</view>
+            <view class="action-btn btn-muted" wx:else>发送中...</view>
+          </view>
+
+          <!-- 测试结果 -->
+          <view class="test-result {{smtpTestResultType}}" wx:if="{{smtpTestResult}}">
+            <text class="test-title">{{smtpTestTitle}}</text>
+            <text class="test-line" wx:for="{{smtpTestResult}}" wx:key="*this">{{item}}</text>
+          </view>
+        </block>
+      </view>
+
+      <!-- 功能开关说明 -->
+      <view class="card smtp-info-card">
+        <view class="card-header"><view class="card-title"><view class="mi mi-key mi-c-cyan"></view>系统功能状态</view></view>
+        <view class="status-grid">
+          <view class="status-cell">
+            <text class="status-dot {{smtp.server?'dot-green':'dot-gray'}}"></text>
+            <text class="status-label">SMTP</text>
+            <text class="status-val">{{smtp.server?'已启用':'未配置'}}</text>
+          </view>
+          <view class="status-cell">
+            <text class="status-dot dot-blue"></text>
+            <text class="status-label">权限</text>
+            <text class="status-val">仅超管</text>
+          </view>
+          <view class="status-cell">
+            <text class="status-dot dot-green"></text>
+            <text class="status-label">影响范围</text>
+            <text class="status-val">验证码/通知</text>
+          </view>
+          <view class="status-cell">
+            <text class="status-dot dot-gray"></text>
+            <text class="status-label">存储位置</text>
+            <text class="status-val">bot_config</text>
+          </view>
+        </view>
+        <text class="form-hint" style="margin-top:16rpx;">
+          SMTP 发件配置为系统级设置，仅超级管理员可修改。普通管理员及非管理员用户无法访问此配置项。
+          已从「设置页」迁移至后台管理系统统一管理。
+        </text>
+      </view>
+    </block>
+
+    <!-- ═══ 事件 Tab ═══ -->
+    <block wx:if="{{activeTab==='events'}}">
+      <view class="card events-card">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-clock mi-c-cyan"></view>事件记录</view>
+          <view class="refresh-btn" bindtap="onRefresh" wx:if="{{!loading}}">🔄</view>
+        </view>
+        <view class="event-list" wx:if="{{eventsLoaded}}">
+          <view class="event-row" wx:for="{{recentEvents}}" wx:key="_id">
+            <text class="event-time">{{item._timeText||'--'}}</text>
+            <text class="event-type {{item.type||''}}">{{item.type||'log'}}</text>
+            <text class="event-desc">{{item.message||item.summary||'--'}}</text>
+          </view>
+        </view>
+        <view class="empty-hint" wx:else>
+          暂无事件记录，或数据加载中...
+        </view>
+      </view>
+    </block>
+
+    <!-- ═══ 📨 Markdown 消息 Tab（4 子块：历史 / 发送设置 / 内容编辑 / 键盘编辑器）═══ -->
+    <block wx:if="{{activeTab==='mdmsg'}}">
+      <view wx:if="{{mdLoadErr}}" class="cmd-error-text" style="margin:12rpx 0">{{mdLoadErr}}</view>
+
+      <!-- 子块 1：📜 历史 Markdown 消息 -->
+      <view class="card md-card">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-msg mi-c-cyan"></view>历史 Markdown 消息</view>
+          <view class="md-hist-actions">
+            <view class="refresh-btn" bindtap="loadMdHistory" wx:if="{{!mdLoadingHistory}}">🔄</view>
+            <view class="refresh-btn muted" wx:else>⏳</view>
+            <view class="clear-sel-btn" bindtap="clearMdHistorySelection" wx:if="{{mdSelectedHistoryIdx>=0}}">✖ 清除选择</view>
+          </view>
+        </view>
+        <view wx:if="{{mdHistory.length}}" class="md-hist-list">
+          <view class="md-hist-row {{mdSelectedHistoryIdx===index?'md-hist-sel':''}}"
+                wx:for="{{mdHistory}}" wx:key="_id" data-idx="{{index}}" bindtap="onMdHistorySelect">
+            <text class="md-hist-time">{{item._timeText}}</text>
+            <text class="md-hist-scope">{{item._scopeText}}</text>
+            <text class="md-hist-preview">{{item._okText}} {{item._preview}}</text>
+          </view>
+        </view>
+        <view wx:else class="empty-hint">
+          {{mdLoadingHistory ? '加载中...' : '暂无记录，通过本页发送一条 Markdown 后会自动记录于此'}}
+        </view>
+      </view>
+
+      <!-- 子块 2：🎯 发送设置 -->
+      <view class="card md-card">
+        <view class="card-header"><view class="card-title"><view class="mi mi-key mi-c-cyan"></view>发送设置</view></view>
+
+        <!-- 目标类型 -->
+        <view class="md-seg">
+          <view class="md-seg-item {{mdScope==='c2c'?'md-seg-on':''}}" data-scope="c2c" bindtap="onMdScopeChange">单聊</view>
+          <view class="md-seg-item {{mdScope==='group'?'md-seg-on':''}}" data-scope="group" bindtap="onMdScopeChange">群</view>
+          <view class="md-seg-item {{mdScope==='channel'?'md-seg-on':''}}" data-scope="channel" bindtap="onMdScopeChange">频道</view>
+          <view class="md-seg-item {{mdScope==='broadcast'?'md-seg-on':''}}" data-scope="broadcast" bindtap="onMdScopeChange">群发</view>
+        </view>
+
+        <!-- 目标 ID + 选择目标（群发模式隐藏） -->
+        <block wx:if="{{mdScope!=='broadcast'}}">
+          <view class="md-field">
+            <text class="md-label">目标 ID</text>
+            <input class="md-input" value="{{mdTargetId}}" placeholder="群/频道 openid 或单聊 openid" bindinput="onMdTargetInput"/>
+          </view>
+          <view class="md-field">
+            <text class="md-label">选择目标</text>
+            <picker mode="selector" range="{{mdTargetRange}}" value="{{mdTargetIdx}}" bindchange="onMdTargetPick">
+              <view class="md-picker">{{mdTargetRange[mdTargetIdx] || (mdLoadingTargets?'加载中...':'请选择（可先点刷新）')}}</view>
+            </picker>
+          </view>
+          <view class="md-filter-row">
+            <input class="md-input md-filter" value="{{mdTargetFilter}}" placeholder="🔍 关键词过滤目标" bindinput="onMdTargetFilterInput"/>
+            <view class="md-refresh-btn" bindtap="refreshMdTargets">🔄 刷新目标</view>
+          </view>
+        </block>
+
+        <!-- 4 个动作按钮 -->
+        <view class="md-actions">
+          <view class="action-btn btn-green {{mdSending?'btn-disabled':''}}" bindtap="sendMd">📤 发送</view>
+          <view class="action-btn btn-teal {{mdUpdating?'btn-disabled':''}}" bindtap="updateSelectedMd">🔄 更新选中</view>
+          <view class="action-btn btn-orange {{mdEditing?'btn-disabled':''}}" bindtap="editMd">✏️ 编辑(撤回重发)</view>
+          <view class="action-btn btn-blue {{mdBroadcasting?'btn-disabled':''}}" bindtap="broadcastMd">📢 群发</view>
+        </view>
+      </view>
+
+      <!-- 子块 3：📝 Markdown 内容编辑 -->
+      <view class="card md-card">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-cube mi-c-cyan"></view>Markdown 内容编辑</view>
+          <text class="md-count">{{mdContentLen}} 字</text>
+        </view>
+
+        <textarea class="md-textarea" value="{{mdContent}}"
+                  placeholder="在此编写 Markdown 内容（支持 # 标题、**加粗**、[链接](url)、![图片](url) 等）"
+                  maxlength="-1" bindinput="onMdContentInput" auto-height/>
+
+        <!-- 语法模板 -->
+        <view class="md-row">
+          <text class="md-label">语法模板</text>
+          <picker mode="selector" range="{{MD_TPL_PRESETS}}" range-key="name" value="{{mdTplPresetIdx}}" bindchange="onMdTplPresetChange">
+            <view class="md-picker">{{MD_TPL_PRESETS[mdTplPresetIdx].name}} ▾</view>
+          </picker>
+          <view class="action-btn btn-teal btn-sm" bindtap="insertMdTplPreset">📋 插入模板</view>
+        </view>
+
+        <!-- 口令/按钮 slot + 三按钮 -->
+        <view class="md-row">
+          <text class="md-label">口令/按钮 slot</text>
+          <picker mode="selector" range="{{mdTplSlotRange}}" value="{{mdTplSlotIdx}}" bindchange="onMdTplSlotPick">
+            <view class="md-picker">{{mdTplSlot || '点选已有 slot'}}</view>
+          </picker>
+        </view>
+        <view class="md-row">
+          <input class="md-input md-slot-filter" value="{{mdTplSlot}}" placeholder="🔍 输入口令/按钮 slot 关键词过滤" bindinput="onMdTplSlotInput"/>
+        </view>
+        <view class="md-row md-row-btns">
+          <view class="action-btn btn-gray btn-sm" bindtap="loadMdTpl">📥 加载</view>
+          <view class="action-btn btn-teal btn-sm {{cmdSaving?'btn-disabled':''}}" bindtap="saveMdTpl">💾 保存</view>
+          <view class="action-btn btn-red btn-sm" bindtap="deleteMdTpl">🗑 删除</view>
+          <text class="md-status md-status-{{mdTplStatusType}}" wx:if="{{mdTplStatus}}">{{mdTplStatus}}</text>
+        </view>
+        <view class="md-search-hint" wx:if="{{mdTplSearchHint && !mdTplStatus}}">{{mdTplSearchHint}}</view>
+
+        <!-- 当前命令信息卡 -->
+        <view wx:if="{{mdTplInfo}}" class="md-info-card">
+          <view class="md-info-top">
+            <view class="t-head"><view class="mi mi-pin mi-c-cyan"></view><text class="md-info-title">当前命令信息</text></view>
+            <text class="md-info-module">{{mdTplInfo.moduleName}}</text>
+            <text class="md-info-kind md-kind-{{mdTplInfo.kind}}">{{mdTplInfo.kind==='custom'?'自定义模板':(mdTplInfo.kind==='default'?'默认模板':'无模板')}}</text>
+          </view>
+          <view class="md-info-body">
+            <text class="md-info-line">slot：{{mdTplInfo.slot}}</text>
+            <text class="md-info-line">模块：{{mdTplInfo.module}} · {{mdTplInfo.hasCustom?'已有自定义':''}}{{mdTplInfo.hasDefault?'已有默认':''}}</text>
+          </view>
+          <view class="md-info-actions">
+            <view class="action-btn btn-info btn-xs" bindtap="copyMdContent">📋 复制 Markdown</view>
+            <view class="action-btn btn-info btn-xs" bindtap="copyMdKbJson">📋 复制键盘 JSON</view>
+            <view class="action-btn btn-info btn-xs" bindtap="copyMdAsCmdPkg">📦 复制为命令包</view>
+            <view class="action-btn btn-purple btn-xs" bindtap="simulateMdCall">🧪 模拟调用</view>
+            <view class="md-hint" style="flex:1 0 100%;">🖥️ 桌面端专属：「打开源码 / 复制装饰器」需读取 bot 源码，请在桌面端「口令管理」页使用</view>
+            <!-- 已移除两个必然不可用的占位按钮，改为上方一行提示 -->
+          </view>
+        </view>
+
+        <!-- 快捷下拉 + 插入按钮 -->
+        <view class="md-row md-row-btns" style="margin-top:14rpx">
+          <view class="action-btn btn-teal btn-sm" bindtap="showKbPreset">⚡ 快捷下拉</view>
+          <view class="action-btn btn-blue btn-sm" bindtap="showInsertMdBtn">➕ 插入按钮</view>
+        </view>
+      </view>
+
+      <!-- 子块 4：🎹 按钮键盘编辑器 -->
+      <view class="card md-card">
+        <view class="card-header">
+          <view class="card-title"><view class="mi mi-cube mi-c-cyan"></view>按钮键盘编辑器（可选）</view>
+          <view class="md-row-btns" style="margin:0">
+            <view class="action-btn btn-blue btn-xs" bindtap="addMdKbRow">➕ 添加一行</view>
+            <view class="action-btn btn-gray btn-xs" bindtap="_mdKbSyncToJson">🔄 从 JSON 同步</view>
+          </view>
+        </view>
+        <text class="md-hint">每行建议 ≤4 个按钮，随消息一同下发。点击「✎ 高级」可设置点击后文字 / 引用回复。</text>
+
+        <view class="kb-card-inline">
+          <block wx:for="{{mdKbRows}}" wx:key="_id" wx:for-index="ri">
+            <view class="kb-row-header">
+              <text class="kb-row-label">第 {{ri+1}} 行</text>
+              <view class="btn btn-xs btn-danger" bindtap="removeMdKbRow" data-idx="{{ri}}" wx:if="{{mdKbRows.length>1}}">✖ 删行</view>
+            </view>
+            <view class="kb-btns-row">
+              <view wx:for="{{item.buttons}}" wx:key="_id" wx:for-item="btn" wx:for-index="bi"
+                    class="kb-btn-card {{btn.label?'kb-btn-filled':'kb-btn-empty'}}">
+                <view class="kb-btn-top">
+                  <input class="kb-input kb-label-input" value="{{btn.label}}" placeholder="显示文字" maxlength="10"
+                         bindinput="onMdBtnLabel" data-ri="{{ri}}" data-bi="{{bi}}"/>
+                  <view class="kb-btn-rm" bindtap="removeMdBtn" data-ri="{{ri}}" data-bi="{{bi}}" wx:if="{{btn.label}}">✕</view>
+                </view>
+                <input class="kb-input kb-data-input" value="{{btn.data}}" placeholder="指令/链接/回调 data"
+                       bindinput="onMdBtnData" data-ri="{{ri}}" data-bi="{{bi}}"/>
+                <view class="kb-btn-meta">
+                  <picker mode="selector" range="{{MD_BTN_TYPES}}" value="{{btn.typeIdx}}"
+                          bindchange="onMdBtnType" data-ri="{{ri}}" data-bi="{{bi}}">
+                    <view class="kb-meta-tag kb-type-{{btn.typeIdx}}">{{MD_BTN_TYPES[btn.typeIdx]}}</view>
+                  </picker>
+                  <picker mode="selector" range="{{MD_BTN_PERMS}}" value="{{btn.perm}}"
+                          bindchange="onMdBtnPerm" data-ri="{{ri}}" data-bi="{{bi}}">
+                    <view class="kb-meta-tag">{{MD_BTN_PERMS[btn.perm]}}</view>
+                  </picker>
+                  <picker mode="selector" range="{{MD_BTN_STYLES}}" value="{{btn.style}}"
+                          bindchange="onMdBtnStyle" data-ri="{{ri}}" data-bi="{{bi}}">
+                    <view class="kb-meta-tag">{{MD_BTN_STYLES[btn.style]}}</view>
+                  </picker>
+                </view>
+                <view class="kb-btn-enter">
+                  <checkbox checked="{{btn.enter}}" bindchange="onMdBtnEnter" data-ri="{{ri}}" data-bi="{{bi}}" color="#07c160"/>
+                  <text class="kb-enter-label">直发</text>
+                  <view class="kb-adv-btn" bindtap="editMdBtnAdvanced" data-ri="{{ri}}" data-bi="{{bi}}">✎ 高级</view>
+                </view>
+              </view>
+            </view>
+          </block>
+        </view>
+
+        <!-- 键盘 JSON -->
+        <view class="md-field" style="margin-top:16rpx;flex-direction:column;align-items:stretch">
+          <text class="md-label">按钮键盘 JSON（可选，留空则使用默认键盘）</text>
+          <textarea class="md-textarea md-json" value="{{mdKbJsonText}}"
+                    placeholder='如：{"content":{"rows":[{"buttons":[{"render_data":{"label":"查规"},"action":{"type":0,"permission":{"type":2},"data":"/群规 详情","enter":true}}]}]}}'
+                    maxlength="-1" bindinput="onMdKbJsonInput" auto-height/>
+        </view>
+      </view>
+
+      <!-- ═══ 插入/编辑按钮弹层 ═══ -->
+      <view wx:if="{{mdKbModalOpen}}" class="dialog-overlay" bindtap="closeMdBtnModal">
+        <view class="dialog-box cmd-dialog" catchtap="noop" catchtouchmove="noop">
+          <view class="dialog-title">{{mdBtnIsEdit?'✏️ 编辑按钮':'➕ 插入按钮'}}</view>
+          <scroll-view scroll-y style="max-height:70vh">
+            <view class="form-group">
+              <text class="form-label">显示文字 <text style="color:#ef4444">*</text> <text style="color:#9ca3af;font-size:22rpx">（≤10字）</text></text>
+              <input class="form-input" value="{{mdBtnForm.label}}" placeholder="如：查规" maxlength="10" data-field="label" bindinput="onMdBtnField"/>
+            </view>
+            <view class="form-group">
+              <text class="form-label">类型</text>
+              <picker mode="selector" range="{{MD_BTN_TYPES}}" value="{{mdBtnForm.typeIdx}}" bindchange="onMdBtnTypeChange">
+                <view class="picker-display">{{MD_BTN_TYPES[mdBtnForm.typeIdx]}} ▾</view>
+              </picker>
+            </view>
+            <view class="form-group">
+              <text class="form-label">数据（指令/回调/链接）</text>
+              <input class="form-input" value="{{mdBtnForm.data}}" placeholder="{{MD_BTN_TYPE_HINTS[mdBtnForm.typeIdx]}}" data-field="data" bindinput="onMdBtnField"/>
+            </view>
+            <view class="form-group">
+              <text class="form-label">权限</text>
+              <picker mode="selector" range="{{MD_BTN_PERMS}}" value="{{mdBtnForm.perm}}" bindchange="onMdBtnPermChange">
+                <view class="picker-display">{{MD_BTN_PERMS[mdBtnForm.perm]}} ▾</view>
+              </picker>
+            </view>
+            <view class="form-group">
+              <text class="form-label">样式</text>
+              <picker mode="selector" range="{{MD_BTN_STYLES}}" value="{{mdBtnForm.style}}" bindchange="onMdBtnStyleChange">
+                <view class="picker-display">{{MD_BTN_STYLES[mdBtnForm.style]}} ▾</view>
+              </picker>
+            </view>
+            <view class="form-group">
+              <text class="form-label">点击后文字</text>
+              <input class="form-input" value="{{mdBtnForm.visitedLabel}}" placeholder="点击后按钮上显示的文字（可选）" data-field="visitedLabel" bindinput="onMdBtnField"/>
+            </view>
+            <view class="form-group">
+              <text class="form-label">版本过低提示</text>
+              <input class="form-input" value="{{mdBtnForm.unsupportTips}}" placeholder="（可选）" data-field="unsupportTips" bindinput="onMdBtnField"/>
+            </view>
+            <view class="form-group" style="align-items:center">
+              <text class="form-label" style="margin:0;display:flex;align-items:center;gap:10rpx">
+                <checkbox checked="{{mdBtnForm.enter}}" data-field="enter" bindchange="onMdBtnField" color="#07c160"/>
+                <text>点击后自动发送（直发）</text>
+              </text>
+            </view>
+            <view class="form-group" style="align-items:center">
+              <text class="form-label" style="margin:0;display:flex;align-items:center;gap:10rpx">
+                <checkbox checked="{{mdBtnForm.reply}}" data-field="reply" bindchange="onMdBtnField" color="#07c160"/>
+                <text>带引用回复</text>
+              </text>
+            </view>
+            <view wx:if="{{!mdBtnIsEdit}}" class="form-group" style="align-items:center">
+              <text class="form-label" style="margin:0">插入方式</text>
+              <picker mode="selector" range="{{['替换当前行','追加到最后']}}" value="{{mdBtnMode==='append'?1:0}}" bindchange="onMdBtnModeChange">
+                <view class="picker-display">{{mdBtnMode==='append'?'追加到最后':'替换当前行'}} ▾</view>
+              </picker>
+            </view>
+          </scroll-view>
+          <view class="dialog-actions" style="margin-top:20rpx">
+            <view class="dialog-btn btn-cancel" bindtap="closeMdBtnModal">取消</view>
+            <view class="dialog-btn btn-green" bindtap="confirmInsertMdBtn">{{mdBtnIsEdit?'💾 更新':'✅ 插入'}}</view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ═══ 合并账号弹窗 ═══ -->
+    <view wx:if="{{mergeVisible}}" class="dialog-overlay" bindtap="closeMergeDialog">
+      <view class="dialog-box merge-dialog" catchtap="noop" catchtouchmove="noop">
+        <view class="dialog-title"><view class="mi mi-link mi-c-cyan"></view>合并账号</view>
+        <view class="dialog-desc">将多个源账号的数据合并到一个目标主账号。合并后源账号将不可登录，所有数据归属目标账号。</view>
+
+        <!-- 选择目标账号 -->
+        <view class="merge-section">
+          <text class="merge-label">① 目标主账号（保留）</text>
+          <picker mode="selector" range="{{mergeUserNames}}" range-key="label"
+                  value="{{mergeTargetIdx}}" bindchange="onMergeTargetPick">
+            <view class="picker-display">{{mergeTargetLabel||'请选择目标账号'}}</view>
+          </picker>
+        </view>
+
+        <!-- 选择源账号（多选） -->
+        <view class="merge-section">
+          <text class="merge-label">② 源账号（将被合并，勾选）</text>
+          <view class="source-list">
+            <view class="source-row {{item.disabled?'src-disabled':''}}"
+                  wx:for="{{mergeSourceOptions}}" wx:key="userId"
+                  data-index="{{index}}"
+                  bindtap="toggleMergeSource">
+              <checkbox checked="{{item.checked}}" disabled="{{item.disabled}}" color="#4f46e5"
+                        data-index="{{index}}" bindchange="toggleMergeSource" catchtap="noop"/>
+              <view class="source-info">
+                <text class="source-name">{{item.label}}</text>
+                <text class="source-detail">{{item.detail}}</text>
+              <text class="source-hint" wx:if="{{item.disabled}}">{{item.hint}}</text>
+            </view>
+          </view>
+          <text class="merge-hint" wx:if="{{mergeSourceChecked===0}}">至少选择一个源账号</text>
+          </view>
+        </view>
+
+        <!-- 操作按钮 -->
+        <view class="dialog-actions">
+          <view class="dialog-btn btn-cancel" bindtap="closeMergeDialog">取消</view>
+          <view class="dialog-btn {{merging||mergeSourceChecked===0?'btn-disabled':'btn-danger'}}"
+                bindtap="doMergeAccounts">{{merging?'合并中...':'确认合并'}}</view>
+        </view>
+
+        <!-- 合并结果 -->
+        <view class="merge-result {{mergeResultType}}" wx:if="{{mergeResult}}">
+          <text class="result-title">{{mergeResultTitle}}</text>
+          <view class="result-item" wx:for="{{mergeResult.migrated}}" wx:key="userId">
+            ✅ {{item.username||item.userId}} ({{item.loginType}})
+          </view>
+          <view class="result-item err" wx:for="{{mergeResult.errors}}" wx:key="userId">
+            ❌ {{item.reason}}
+          </view>
+          <view class="result-item skip" wx:for="{{mergeResult.skipped}}" wx:key="userId">
+            ⏭️ {{item.userId}} — {{item.reason}}
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ═══ 命令编辑弹层（系统默认） ═══ -->
+    <view wx:if="{{showCmdEditor}}" class="dialog-overlay" bindtap="closeCmdEditor">
+      <view class="dialog-box cmd-dialog" catchtap="noop" catchtouchmove="noop">
+        <view class="dialog-title">{{cmdFormTitle}}</view>
+        <view wx:if="{{cmdFormBuiltin}}" class="form-hint" style="margin-bottom:16rpx;color:#d97706">
+          系统内置命令：名称/别名/所属模块不可修改。修改会保存为系统默认，所有用户和机器人将使用此配置。
+        </view>
+        <scroll-view scroll-y style="max-height:70vh">
+
+          <!-- 命令名 -->
+          <view class="form-group">
+            <text class="form-label">命令名 <text style="color:#ef4444">*</text></text>
+            <input class="form-input {{cmdFormBuiltin?'form-disabled':''}}" value="{{cmdForm.name}}"
+                   placeholder="如：帮助（不含空格与斜杠）" maxlength="20"
+                   bindinput="onCmdName" disabled="{{cmdFormBuiltin}}"/>
+          </view>
+
+          <!-- 别名 -->
+          <view class="form-group">
+            <text class="form-label">别名</text>
+            <input class="form-input {{cmdFormBuiltin?'form-disabled':''}}" value="{{cmdForm.aliases}}"
+                   placeholder="空格或逗号分隔，最多 8 个" bindinput="onCmdAliases" disabled="{{cmdFormBuiltin}}"/>
+          </view>
+
+          <!-- 说明 -->
+          <view class="form-group">
+            <text class="form-label">说明</text>
+            <input class="form-input" value="{{cmdForm.description}}"
+                   placeholder="命令用途说明" maxlength="200" bindinput="onCmdDesc"/>
+          </view>
+
+          <!-- 用法提示 -->
+          <view class="form-group">
+            <text class="form-label">用法提示</text>
+            <input class="form-input" value="{{cmdForm.usage}}"
+                   placeholder="如：/帮助" maxlength="200" bindinput="onCmdUsage"/>
+          </view>
+
+          <!-- 回复内容 -->
+          <view class="form-group" style="flex-direction:column;align-items:stretch">
+            <text class="form-label">回复内容（支持 Markdown）</text>
+            <textarea class="form-textarea" value="{{cmdForm.reply}}"
+                      placeholder="命中该命令时回复的内容" maxlength="2000"
+                      bindinput="onCmdReply" auto-height/>
+          </view>
+
+          <!-- 所属模块 -->
+          <view class="form-group">
+            <text class="form-label">所属模块</text>
+            <picker mode="selector" range="{{CMD_MODULE_OPTIONS}}" range-key="label"
+                    value="{{cmdModuleIdx}}" bindchange="onCmdModule" style="flex:1;min-width:0">
+              <view class="picker-display">{{CMD_MODULE_OPTIONS[cmdModuleIdx].label}} ▾</view>
+            </picker>
+          </view>
+          <view wx:if="{{cmdFormBuiltin}}" class="form-hint" style="margin:0 0 16rpx 180rpx;color:#6b7280;font-size:24rpx">
+            切换后将以「系统默认」保存，新位置对所有用户与机器人生效。
+          </view>
+
+          <!-- 权限等级 -->
+          <view class="form-group">
+            <text class="form-label">可执行权限</text>
+            <picker mode="selector" range="{{CMD_ADMIN_LEVELS}}"
+                    value="{{cmdForm.adminLevelIdx}}" bindchange="onCmdLevel" style="flex:1;min-width:0">
+              <view class="picker-display">{{CMD_ADMIN_LEVELS[cmdForm.adminLevelIdx]}} ▾</view>
+            </picker>
+          </view>
+
+          <!-- 启用开关 -->
+          <view class="form-group" style="align-items:center">
+            <text class="form-label" style="margin:0;display:flex;align-items:center;gap:10rpx">
+              <text style="font-size:30rpx">{{cmdForm.enabled?'🟢':'⚫'}}</text>
+              <text>启用</text>
+            </text>
+            <switch checked="{{cmdForm.enabled}}" bindchange="onCmdEnabled" color="#238636"/>
+          </view>
+
+          <!-- 键盘按钮编辑器 -->
+          <view class="form-group" style="flex-direction:column;align-items:stretch">
+            <text class="form-label">键盘按钮（随回复一并发送）</text>
+            <view class="kb-card-inline">
+              <block wx:for="{{kbRows}}" wx:key="_id">
+                <view class="kb-row-header">
+                  <text class="kb-row-label">第 {{index+1}} 行</text>
+                  <view class="btn btn-xs btn-danger" bindtap="removeKbRow" data-idx="{{index}}" wx:if="{{kbRows.length>1}}">✖ 删行</view>
+                </view>
+                <view class="kb-btns-row">
+                  <view wx:for="{{item.buttons}}" wx:key="_id" wx:for-item="btn" wx:for-index="bi"
+                        class="kb-btn-card {{btn.label?'kb-btn-filled':'kb-btn-empty'}} kb-style-{{btn.style}}">
+                    <view class="kb-btn-top">
+                      <input class="kb-input kb-label-input" value="{{btn.label}}" placeholder="显示文字" maxlength="10"
+                             bindinput="onBtnLabel" data-ri="{{index}}" data-bi="{{bi}}"/>
+                      <view class="kb-btn-rm" bindtap="removeButton" data-ri="{{index}}" data-bi="{{bi}}" wx:if="{{btn.label}}">✕</view>
+                    </view>
+                    <input class="kb-input kb-data-input" value="{{btn.data}}"
+                           placeholder="{{btn.dataPlaceholder || '指令data'}}"
+                           bindinput="onBtnData" data-ri="{{index}}" data-bi="{{bi}}"/>
+                    <view class="kb-btn-meta">
+                      <picker mode="selector" range="{{BTN_TYPES}}" value="{{btn.typeIdx}}"
+                              bindchange="onBtnType" data-ri="{{index}}" data-bi="{{bi}}">
+                        <view class="kb-meta-tag kb-type {{btn.typeColorClass || 'kb-type-cmd'}}">{{btn.typeLabel || BTN_TYPES[btn.typeIdx]}}</view>
+                      </picker>
+                      <picker mode="selector" range="{{BTN_PERMS}}" value="{{btn.perm}}"
+                              bindchange="onBtnPerm" data-ri="{{index}}" data-bi="{{bi}}">
+                        <view class="kb-meta-tag">{{btn.permLabel || BTN_PERMS[btn.perm]}}</view>
+                      </picker>
+                      <picker mode="selector" range="{{BTN_STYLES}}" value="{{btn.style}}"
+                              bindchange="onBtnStyle" data-ri="{{index}}" data-bi="{{bi}}">
+                        <view class="kb-meta-tag">{{btn.styleLabel || BTN_STYLES[btn.style]}}</view>
+                      </picker>
+                    </view>
+                    <view class="kb-btn-enter">
+                      <checkbox checked="{{btn.enter}}" bindchange="onBtnEnter" data-ri="{{index}}" data-bi="{{bi}}" color="#07c160"/>
+                      <text class="kb-enter-label">直发</text>
+                    </view>
+                  </view>
+                </view>
+              </block>
+              <view class="btn btn-sm btn-success" style="margin-top:12rpx" bindtap="addKbRow">+ 添加行</view>
+            </view>
+          </view>
+
+        </scroll-view>
+
+        <view class="dialog-actions" style="margin-top:20rpx">
+          <view class="dialog-btn btn-cancel" bindtap="closeCmdEditor">取消</view>
+          <view class="dialog-btn {{cmdSaving?'btn-disabled':'btn-green'}}"
+                bindtap="saveSysCmd">{{cmdSaving?'保存中...':'💾 保存为系统默认'}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ═══ 从 JSON 命令包导入弹层 ═══ -->
+    <view wx:if="{{showJsonImport}}" class="dialog-overlay" bindtap="closeJsonImport">
+      <view class="dialog-box cmd-dialog" catchtap="noop" catchtouchmove="noop">
+        <view class="dialog-title"><view class="mi mi-clip mi-c-cyan"></view>从 JSON 命令包导入</view>
+        <view class="form-hint" style="margin-bottom:12rpx;color:#9ca3af">
+          粘贴桌面导出的「花园游戏插件-BOTbuddy可导入.json」内容，解析后批量写入系统默认命令库。
+        </view>
+        <scroll-view scroll-y style="max-height:64vh">
+          <view class="form-group" style="flex-direction:column;align-items:stretch">
+            <text class="form-label">命令包 JSON 内容</text>
+            <textarea class="form-textarea" value="{{jsonImportText}}"
+                      placeholder="在此粘贴 JSON（含 plugin + commands 数组，或根级直接为命令数组）"
+                      maxlength="-1" bindinput="onJsonImportInput" auto-height/>
+          </view>
+
+          <view class="cmd-title-actions" style="margin:8rpx 0 4rpx">
+            <view class="action-btn btn-blue btn-sm" bindtap="parseJsonImport">🔍 解析校验</view>
+          </view>
+
+          <view wx:if="{{jsonImportErr}}" class="cmd-error-text" style="margin:6rpx 0">{{jsonImportErr}}</view>
+
+          <view wx:if="{{jsonImportParsed}}" class="json-preview">
+            <text class="bc-label">解析预览（{{jsonImportParsed.commands.length}} 条有效
+              <text wx:if="{{jsonImportParsed.invalid.length}}"> · 跳过 {{jsonImportParsed.invalid.length}} 条</text>）
+            </text>
+            <view class="cmd-item" wx:for="{{jsonImportParsed.commands}}" wx:key="name" wx:for-item="c">
+              <view class="cmd-item-main">
+                <view class="cmd-item-head">
+                  <text class="cmd-dot">🟢</text>
+                  <text class="cmd-name">/{{c.name}}</text>
+                </view>
+                <view wx:if="{{c.aliases.length}}" class="cmd-aliases">别名：{{c.aliases}}</view>
+                <view class="cmd-desc">{{c.description || '(暂无说明)'}}</view>
+              </view>
+            </view>
+          </view>
+        </scroll-view>
+
+        <view class="dialog-actions" style="margin-top:20rpx">
+          <view class="dialog-btn btn-cancel" bindtap="closeJsonImport">取消</view>
+          <view class="dialog-btn btn-green" bindtap="confirmJsonImport">✅ 导入为系统默认</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ═══ 数据导出弹层（模块选择 → 预览 → 生成文件） ═══ -->
+    <view wx:if="{{showExport}}" class="dialog-overlay" bindtap="closeExport">
+      <view class="dialog-box cmd-dialog" catchtap="noop" catchtouchmove="noop">
+        <view class="dialog-title"><view class="mi mi-send mi-c-cyan"></view>数据导出</view>
+        <view class="form-hint" style="margin-bottom:12rpx;color:#9ca3af">
+          从页面现有模块中任选其一，预览后生成 JSON 文件，可直接保存或复制到剪贴板。
+        </view>
+
+        <!-- 模块选择 -->
+        <view class="form-group">
+          <text class="form-label">导出模块</text>
+          <view class="picker-display" bindtap="onExportModulePick">{{exportModuleLabel || '请选择模块'}} ▾</view>
+        </view>
+
+        <!-- 子模块选择（仅命令库生效：可精确到 garden_game 等具体模块） -->
+        <view wx:if="{{exportModule === 'commands'}}" class="form-group">
+          <text class="form-label">子模块</text>
+          <picker mode="selector" range="{{exportSubModuleRange}}" value="{{exportSubModuleIndex}}" bindchange="onExportSubModuleChange">
+            <view class="picker-display picker-display-blue">{{exportSubModuleLabel || '全部模块'}} ▾</view>
+          </picker>
+        </view>
+
+        <!-- 预览 -->
+        <view class="cmd-title-actions" style="margin:8rpx 0 4rpx">
+          <view class="action-btn btn-blue btn-sm" bindtap="previewExport">🔍 预览</view>
+        </view>
+        <view wx:if="{{exportErr}}" class="cmd-error-text" style="margin:6rpx 0">{{exportErr}}</view>
+
+        <view wx:if="{{exportPreview}}" class="json-preview">
+          <text class="bc-label">预览：{{exportPreview.count}} 条记录</text>
+          <view class="cmd-item" wx:for="{{exportPreview.sample}}" wx:key="name" wx:for-item="s">
+            <view class="cmd-item-main">
+              <view class="cmd-item-head">
+                <text class="cmd-dot">🟢</text>
+                <text class="cmd-name">{{s.nickname || s.username || s.name || '记录'}}{{s.appId ? (' (AppID:' + s.appId + ')') : ''}}</text>
+              </view>
+              <view wx:if="{{s.userId || s.id}}" class="cmd-aliases">ID：{{s.userId || s.id}}</view>
+            </view>
+          </view>
+          <text wx:if="{{exportPreview.sample.length === 0}}" class="cmd-desc">（无样例数据可预览）</text>
+        </view>
+
+        <view class="dialog-actions" style="margin-top:20rpx">
+          <view class="dialog-btn btn-cancel" bindtap="closeExport">取消</view>
+          <view class="dialog-btn {{exportBusy ? 'btn-disabled' : 'btn-teal'}}" bindtap="confirmExport">{{exportBusy ? '导出中...' : '✅ 导出为文件'}}</view>
+        </view>
+      </view>
+    </view>
+    <!-- ═══ 已加入群弹窗（点击「数据统计 → 已加入群」卡片）══ -->
+    <view wx:if="{{groupsModal}}" class="dialog-overlay" bindtap="hideGroupsModal">
+      <view class="dialog-box groups-dialog" catchtap="noop" catchtouchmove="noop">
+        <view class="dialog-title"><view class="mi mi-people mi-c-cyan"></view>已加入群</view>
+        <view class="dialog-desc">
+          登记 {{groupStats.total}} 条 · 去重后 {{groupStats.groupCount}} 个群<text
+            wx:if="{{groupStats.deadCount}}"> · 已失效 {{groupStats.deadCount}}</text><text
+            wx:if="{{groupStats.nameMissing}}"> · 群名未获取 {{groupStats.nameMissing}}</text><text
+            wx:if="{{groupStats.suspectCount}}"> · 异常记录 {{groupStats.suspectCount}}</text>
+        </view>
+
+        <!-- 搜索：群名 / 群号 / 机器人 AppID -->
+        <view class="groups-search">
+          <input class="groups-search-input" value="{{groupKeyword}}" bindinput="onGroupSearch"
+                 placeholder="搜索群名 / 群号 / 机器人" confirm-type="search" placeholder-class="groups-ph"/>
+          <view wx:if="{{groupKeyword}}" class="groups-search-clear" catchtap="clearGroupSearch">✕</view>
+        </view>
+
+        <view wx:if="{{groupsLoading && !groupListShown.length}}" class="groups-empty">⏳ 加载中...</view>
+        <view wx:elif="{{groupsError}}" class="groups-empty groups-empty-err">{{groupsError}}</view>
+        <view wx:elif="{{!groupListShown.length}}" class="groups-empty">{{groupKeyword ? '未找到匹配的群' : '暂无已加入群'}}</view>
+
+        <scroll-view wx:else class="groups-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+          <view class="group-row" wx:for="{{groupListShown}}" wx:key="groupId">
+            <view class="group-row-head">
+              <text class="group-status {{item.alive===false?'off':'on'}}">{{item.alive===false?'⛔':'✅'}}</text>
+              <text class="group-name">{{item.title}}</text>
+              <text wx:if="{{item.suspect}}" class="group-tag tag-warn">异常记录</text>
+              <text wx:elif="{{item.nameHint}}" class="group-tag tag-warn">{{item.nameHint}}</text>
+              <text wx:elif="{{item.enabled===false}}" class="group-tag tag-muted">已停用</text>
+            </view>
+            <view class="group-id" catchtap="copyGroupId" data-id="{{item.groupId}}">
+              群号 {{item.shortId}}<text class="group-copy">复制</text>
+            </view>
+            <view class="group-meta">🤖 {{item.botText}}</view>
+            <view class="group-meta">🕐 最后活跃 {{item.lastSeenText}}</view>
+          </view>
+        </scroll-view>
+
+        <view class="dialog-actions">
+          <view class="dialog-btn btn-cancel" bindtap="hideGroupsModal">关闭</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ═══ 集合数明细弹窗（点击「系统状态 → 集合数」卡片）══ -->
+    <view wx:if="{{collectionModal}}" class="dialog-overlay" bindtap="hideCollectionModal">
+      <view class="dialog-box collections-dialog" catchtap="noop" catchtouchmove="noop">
+        <view class="dialog-title"><view class="mi mi-list mi-c-cyan"></view>数据库集合明细</view>
+        <view class="dialog-desc">
+          共 {{collectionList.length}} 个集合 · {{collectionTotalDocs}} 条文档 · 总计 {{collectionTotalSizeText}}
+        </view>
+
+        <!-- 搜索：集合名 -->
+        <view class="groups-search">
+          <input class="groups-search-input" value="{{collectionKeyword}}" bindinput="onCollectionSearch"
+                 placeholder="搜索集合名" confirm-type="search" placeholder-class="groups-ph"/>
+          <view wx:if="{{collectionKeyword}}" class="groups-search-clear" catchtap="clearCollectionSearch">✕</view>
+        </view>
+
+        <view wx:if="{{collectionsLoading && !collectionListShown.length}}" class="groups-empty">⏳ 加载中...</view>
+        <view wx:elif="{{collectionsError}}" class="groups-empty groups-empty-err">{{collectionsError}}</view>
+        <view wx:elif="{{!collectionListShown.length}}" class="groups-empty">{{collectionKeyword ? '未找到匹配的集合' : '暂无集合明细'}}</view>
+
+        <scroll-view wx:else class="groups-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+          <view class="collection-row" wx:for="{{collectionListShown}}" wx:key="name">
+            <view class="collection-row-head">
+              <text class="collection-name">{{item.name}}</text>
+              <text class="collection-count">{{item.count}} 条</text>
+            </view>
+            <view class="collection-meta">
+              <text>大小 {{item.sizeText}}</text>
+              <text>索引 {{item.indexCount}} 个 / {{item.indexSizeText}}</text>
+            </view>
+          </view>
+        </scroll-view>
+
+        <view class="dialog-actions">
+          <view class="dialog-btn btn-cancel" bindtap="hideCollectionModal">关闭</view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

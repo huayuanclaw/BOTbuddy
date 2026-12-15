@@ -1,0 +1,82 @@
+{
+  "id": "poison-soup-showapi",
+  "name": "毒鸡汤生成",
+  "version": "1.0.0",
+  "builtin": true,
+  "apiVersion": 1,
+  "description": "专为 Z 世代打造的反鸡汤金句：单次真调 2784-1 取回一句 170 字内的上游原文，逐字输出。官方零业务参数、不支持按主题筛选，本插件不内置任何语料、不本地编句。",
+  "entry": "index.js",
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": false,
+    "label": "毒鸡汤",
+    "placeholder": "可不填直接执行；或输入「毒鸡汤」「反鸡汤 职场」「再来一句毒鸡汤」",
+    "examples": [
+      "毒鸡汤",
+      "反鸡汤",
+      "毒鸡汤 职场",
+      "心灵砒霜 催婚",
+      "毒一句",
+      "再来一句毒鸡汤"
+    ],
+    "maxLength": 40
+  },
+  "output": {
+    "schema": "poison-soup/v1",
+    "fields": ["text", "length", "scene", "trigger", "resId", "overSuggestedLength", "sources", "disclaimer", "replyText"],
+    "cardCover": false
+  },
+  "capabilities": ["generate", "single-result", "remote-api", "credential-required", "qq-claim", "zero-business-params"],
+  "commands": [
+    {
+      "name": "毒鸡汤",
+      "description": "真调 2784-1 取回一句上游原文；无需任何业务参数",
+      "example": "毒鸡汤"
+    },
+    {
+      "name": "反鸡汤 / 心灵砒霜 / 毒一句",
+      "description": "同一接口的其它显式触发词，均只真调一次",
+      "example": "反鸡汤"
+    },
+    {
+      "name": "毒鸡汤 <场景>",
+      "description": "场景词只作打卡标签展示，不传给上游、不筛选结果",
+      "example": "毒鸡汤 职场"
+    },
+    {
+      "name": "再来一句毒鸡汤",
+      "description": "刷新一句；每次点击都是一次新的真实上游调用",
+      "example": "再来一句毒鸡汤"
+    }
+  ],
+  "config": {
+    "apiPaths": ["/2784-1"],
+    "dataSource": "showapi-2784",
+    "officialParams": "无业务参数。官方 OpenAPI 3.0（www.showapi.com/openapi/market/2784.yaml）的 paths./2784-1.post.parameters 为 []；唯一鉴权是 security AppKeyAuth(type=apiKey, in=query, name=appKey)；Header content-type=application/x-www-form-urlencoded 为「否 / 非必填」，由主程序固定。",
+    "officialBody": "外层 showapi_res_code / showapi_res_error / showapi_res_id / showapi_fee_num；业务体 showapi_res_body: { ret_code: 0 成功 / -1 失败, remark: 错误信息, emposion: 毒鸡汤文 }。字段名 emposion 为官方原始拼写，不得改成 emotion。",
+    "noFabricatedParams": "产品页的「170 字内」「融合社会热点与网络热梗」「每日更新」「覆盖职场、催婚等 21 类痛点话题」都是上游语料的内容描述，不是请求参数。官方接入指南明确写「不可按主题」，且未公布 21 类完整清单。插件绝不传 topic / category / type / scene 等文档外参数，不按场景本地编句，不假装命中某话题；命令库里的场景词只是打卡引导标签，每次调用都是上游随机返回一句。",
+    "noteField": "上游未给 emposion / ret_code 非 0 / showapi_res_code 非 0 / 缺凭据 / 请求失败，一律逐字回原因或静默放行，绝不用内置金句、演示文案或本地生成结果兜底",
+    "maxReplyChars": "逐字原样输出上游 emposion，不截断不改写；官方「建议 170 个中文字符以内」是建议值，若上游超长则如实标注长度并保留原文"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/2784-1"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 5000,
+    "maxBytes": 65536,
+    "note": "只调用 ShowAPI 2784-1 一个固定接入点，且 form 恒为空对象（官方零业务参数）。超时 5000ms 对齐官方 x-read-timeout / x-connect-timeout = 5。AppKey 由主程序从 plugin_credentials 注入 query 参数 appKey，插件拿不到明文。与 recipe-showapi / news-showapi / poetry-showapi / horoscope-showapi / acrostic-showapi 等在线插件共用同一 showapiAppKey（AppKeyAuth in=query，鉴权完全一致，无需 appSecret / 签名），填一次即可全部使用。"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "trigger": "poison-soup-intent",
+    "description": "只认「毒鸡汤 / 反鸡汤 / 心灵砒霜 / 毒一句 / 暴击金句 / 来句毒鸡汤 / 再来一句毒鸡汤」等显式触发词开头的消息，闲聊一律不认领；场景词只在回复里作标签展示，不参与请求、不筛选结果"
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

@@ -1,0 +1,155 @@
+/* 模块与插件：九宫格 + 卡片等高（同一行最高卡片决定行高，矮卡片拉齐，不参差） */
+.mod-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  margin: 0 0 16px;
+}
+.mod-card { margin-bottom: 0; display: flex; flex-direction: column; height: 100%; }
+
+/* 标题行：名称 / 类型 / 状态 / 命令数 固定一行，名称过长用省略号，不把徽章挤到第二行 */
+.mod-card > .mod-head { align-items: center; flex-wrap: nowrap; gap: 6px; margin: 0 0 8px; }
+.mod-head > .mod-name {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 14px;
+}
+.mod-head > .badge { flex: 0 0 auto; padding: 1px 7px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.mod-head > .mod-cmd { flex: 0 0 auto; font-size: 11px; white-space: nowrap; }
+
+/* 描述最多两行，超出省略；配合 flex 让底部操作贴齐卡片底边（等高不空洞） */
+.mod-card > .plg-desc {
+  flex: 1 1 auto; line-height: 1.55;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mod-card > .sub-actions { margin-top: auto; padding-top: 6px; }
+/* 展开后的测试用例：与命令列表区分开，单行省略，不把卡片撑高 */
+.mod-card > .plg-tests {
+  margin-top: 6px; font-size: 12px; color: var(--text-dim);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 筛选区：搜索框 + 分类 + 导出/导入按钮；分类只留真实短分类，不再铺成一屏长句 */
+.plg-filter > .plg-search-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.plg-search {
+  min-width: 0; flex: 1 1 auto; padding: 9px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-2); color: var(--text); font-size: 13px; font-family: var(--font-sans);
+}
+.plg-search:focus { outline: none; border-color: var(--accent); }
+.plg-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.plg-cats { margin: 0; flex: 1 1 auto; border-bottom: 0; }
+.plg-tools { margin: 0; flex: 0 0 auto; flex-wrap: nowrap; gap: 8px; }
+.plg-file { display: none; }
+/* 导出预览可能几百行，限高滚动，不把页面顶长 */
+.plg-export { max-height: 260px; overflow: auto; margin-top: 10px; }
+
+/* 文件夹插件区（插片中心 → 模块与插件）：纸语 Paper & Ink，全部走 global.css 变量 */
+.plg-root > .btn-row { align-items: center; gap: 8px; }
+.plg-root > .btn-row b { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.plg-root > .hint { word-break: break-all; line-height: 1.6; }
+
+/* 展开 / 收起下拉键：标题左侧的胶囊按钮，只改这块列表的显隐，不挤走标题与「重新扫描」 */
+.plg-root > .plg-fold-row { flex-wrap: wrap; gap: 8px; }
+.plg-fold {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px 3px 7px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--bg-2); color: var(--text-3);
+  font-size: 12px; line-height: 1.2; font-family: var(--font-sans); cursor: pointer;
+}
+.plg-fold:hover { border-color: var(--accent); color: var(--text); }
+.plg-fold svg { display: block; }
+/* 收起后只留一行文件位置摘要，插件目录再长也不撑高卡片 */
+.plg-root.folded > .plg-fold-tip { line-height: 1.6; color: var(--text-3); }
+.plg-empty { padding: 14px; border: 1px dashed var(--border); border-radius: var(--radius-sm); color: var(--text-3); font-size: 13px; text-align: center; }
+
+.plg-card {
+  margin: 10px 0; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-1);
+}
+.plg-card.on { border-color: var(--accent); background: var(--accent-soft); }
+.plg-card > .btn-row { flex-wrap: wrap; gap: 6px; align-items: center; }
+.plg-card > .meta { margin-top: 6px; line-height: 1.55; }
+.plg-card > .hint { font-size: 12px; line-height: 1.55; }
+
+.plg-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 9px 0; font-size: 12px; color: var(--text-3); }
+.plg-err {
+  margin: 8px 0; padding: 9px 11px; border-radius: var(--radius-sm);
+  background: var(--err-soft); color: var(--err-text); font-size: 13px; line-height: 1.55; word-break: break-all;
+}
+
+.plg-run > .btn-row b { display: inline-flex; align-items: center; gap: 6px; }
+.plg-form { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 8px; margin: 10px 0 8px; }
+.plg-form input {
+  min-width: 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-2); color: var(--text); font-size: 13px; font-family: var(--font-sans);
+}
+.plg-form input:focus { outline: none; border-color: var(--accent); }
+.plg-examples { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; }
+
+.plg-recipe { margin-top: 12px; border-top: 1px solid var(--border-soft); padding-top: 12px; }
+.plg-hero { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.plg-img {
+  display: block; width: 100%; height: auto; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--bg-2);
+}
+.plg-noimg {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 150px; padding: 12px; border: 1px dashed var(--border);
+  border-radius: var(--radius-sm); background: var(--bg-2);
+  color: var(--text-3); font-size: 12px; text-align: center;
+}
+.plg-hero-txt { min-width: 0; }
+.plg-dish { display: block; font-family: var(--font-serif); font-size: 19px; margin-bottom: 6px; }
+.plg-hero-txt > .meta { line-height: 1.6; margin-bottom: 10px; }
+.plg-kv { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; padding: 4px 0; font-size: 13px; }
+.plg-kv > span { color: var(--text-3); }
+.plg-kv > b { font-weight: 600; }
+.plg-img-note {
+  display: flex; align-items: flex-start; gap: 5px; margin-top: 10px;
+  color: var(--info-text); font-size: 12px; line-height: 1.5;
+}
+
+.plg-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.plg-block { padding: 11px 13px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--bg-2); }
+.plg-block > b { display: block; margin-bottom: 8px; font-size: 13px; }
+.plg-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 12px; border-bottom: 1px dashed var(--border-soft); }
+.plg-row:last-child { border-bottom: 0; }
+.plg-step { padding: 6px 0; font-size: 12px; border-bottom: 1px dashed var(--border-soft); }
+.plg-step:last-child { border-bottom: 0; }
+.plg-step > b { font-size: 12px; }
+.plg-step > .meta { line-height: 1.55; margin-top: 3px; }
+
+.plg-tips, .plg-sources { margin-top: 12px; padding: 10px 13px; border-radius: var(--radius-sm); background: var(--bg-2); }
+.plg-tips > b, .plg-sources > b { display: block; margin-bottom: 6px; font-size: 13px; }
+.plg-tips .meta, .plg-sources .meta { line-height: 1.6; word-break: break-all; }
+
+/* 在线数据源凭据区：与试运行表单一样用专用网格，不嵌 .field，避免套娃缩进 */
+.plg-cred > .btn-row b { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.plg-cred > .hint { line-height: 1.65; }
+/* 推荐有礼外链：陶土描边胶囊，醒目但不刺眼；与徽章同处 btn-row，可换行 */
+.plg-referral {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 12px; border: 1px solid var(--accent); border-radius: 999px;
+  color: var(--accent); background: var(--accent-soft);
+  font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  transition: background .15s, color .15s, transform .12s;
+}
+.plg-referral:hover { background: var(--accent); color: #fff8f1; transform: translateY(-1px); }
+.plg-referral:active { transform: translateY(0); }
+.plg-cred-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 104px; gap: 8px; margin: 10px 0 8px; }
+.plg-cred-input {
+  min-width: 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-2); color: var(--text); font-size: 13px; font-family: var(--font-sans);
+}
+.plg-cred-input:focus { outline: none; border-color: var(--accent); }
+
+@media (max-width: 860px) {
+  .plg-hero, .plg-two { grid-template-columns: minmax(0, 1fr); }
+  .plg-cred-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .plg-form { grid-template-columns: minmax(0, 1fr); }
+  .plg-cred-row { grid-template-columns: minmax(0, 1fr); }
+}

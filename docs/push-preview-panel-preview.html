@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订阅中心 · 推送内容预览（富卡片 · 两种状态）— 静态还原</title>
+<style>
+  :root{
+    --page:#0b1020; --card:#141a2e; --line:rgba(255,255,255,.09);
+    --txt:#e6ecfa; --dim:#9fb0d4; --mid:#7c8db5; --faint:#6b7a9c;
+    --purple:#8b5cf6; --purple2:#a78bfa; --green:#86efac; --sky:#7dd3fc;
+    --tag-bg:rgba(52,199,152,.16); --tag-bd:rgba(52,199,152,.42);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:#080c18;color:var(--txt);
+    font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    padding:28px 20px 60px;}
+  h1{font-size:19px;margin:0 0 6px;font-weight:700;}
+  .sub{color:var(--faint);font-size:13px;margin:0 0 22px;}
+  .sub code{color:var(--purple2);background:rgba(139,92,246,.12);padding:1px 5px;border-radius:4px;}
+  .wrap{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;}
+  .col{width:375px;flex:0 0 375px;}
+  .cap{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:600;}
+  .cap b{font-size:12px;font-weight:600;color:var(--mid);background:rgba(255,255,255,.06);
+    border-radius:999px;padding:2px 9px;}
+  .phone{background:var(--page);border:1px solid #1e2540;border-radius:14px;padding:14px 12px 16px;
+    box-shadow:0 12px 34px rgba(0,0,0,.5);}
+  /* 表单上下文：内容源磁贴 */
+  .srcs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;}
+  .src{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;
+    padding:9px 3px;text-align:center;}
+  .src .i{font-size:15px;display:block;line-height:1.2;}
+  .src .l{font-size:10.5px;color:#94a3b8;display:block;margin-top:3px;}
+  .src .d{font-size:9px;color:#64748b;display:block;margin-top:2px;line-height:1.35;}
+  .src.on{background:rgba(139,92,246,.18);border-color:rgba(139,92,246,.65);}
+  .src.on .l{color:#fff;}
+  .fieldrow{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;}
+  .lab{font-size:11.5px;color:var(--dim);}
+  .pick{font-size:11.5px;color:var(--purple2);background:rgba(139,92,246,.12);
+    border-radius:7px;padding:5px 11px;}
+  .sw{width:38px;height:21px;border-radius:999px;background:rgba(255,255,255,.1);position:relative;flex:0 0 38px;}
+  .sw i{position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#cbd5e1;}
+  .sw.on{background:var(--purple);}
+  .sw.on i{left:19px;background:#fff;}
+
+  /* ── 预览头 ── */
+  .pv-head{display:flex;align-items:center;margin-top:9px;padding:8px 9px;border-radius:7px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(139,92,246,.28);}
+  .pv-head .ico{font-size:15px;margin-right:6px;}
+  .pv-head .tx{flex:1;min-width:0;}
+  .pv-head .t{display:block;font-size:13.5px;font-weight:600;color:#e2e8f0;}
+  .pv-head .s{display:block;font-size:10.5px;color:var(--mid);margin-top:2px;}
+  .pv-head .caret{font-size:12px;color:var(--purple2);}
+
+  .meta{margin:6px 0 2px;}
+  .meta span{display:block;font-size:11.5px;color:var(--dim);line-height:1.6;}
+
+  .chan{margin-top:6px;padding:7px 8px;border-radius:6px;background:rgba(56,189,248,.08);
+    border-left:2.5px solid #38bdf8;}
+  .chan .t{display:block;font-size:11.5px;color:var(--sky);font-weight:600;}
+  .chan .d{display:block;font-size:11px;color:#a9bede;line-height:1.6;margin-top:3px;}
+
+  /* ── 富卡片（2026-09-29 升级：替代原「拍平成一坨文本」的 bubble）── */
+  .ricard{margin-top:7px;padding:9px;border-radius:8px;background:#101830;border:1px solid var(--line);}
+  .ricard.is-real{border-color:rgba(52,199,152,.42);}
+  .badge{display:inline-block;font-size:10px;color:#9aa8c7;background:rgba(255,255,255,.06);
+    border-radius:4px;padding:2px 5px;margin-bottom:6px;}
+  .badge.real{color:var(--green);background:rgba(34,197,94,.14);}
+  /* 缩略图网格 / 单封面 */
+  .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px;}
+  .thumb{position:relative;width:100%;height:74px;border-radius:6px;background:#0c1428;
+    object-fit:cover;display:block;}
+  .cover-box{position:relative;margin-bottom:7px;}
+  .cover{width:100%;height:150px;border-radius:6px;background:#0c1428;object-fit:cover;display:block;}
+  .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.62);color:#fff;
+    font-size:10px;border-radius:4px;padding:1px 5px;}
+  .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:38px;height:38px;line-height:38px;text-align:center;border-radius:50%;
+    background:rgba(0,0,0,.5);color:#fff;font-size:15px;}
+  /* 示意态占位块：虚线 + 说明「这块将来长什么样」 */
+  .ph{border:1px dashed rgba(255,255,255,.22);border-radius:7px;padding:14px 10px;text-align:center;
+    margin-bottom:7px;}
+  .ph .ico{font-size:20px;display:block;}
+  .ph .tx{display:block;font-size:11px;color:var(--mid);line-height:1.6;margin-top:4px;}
+  /* 标题行 + 徽标 + 副行 */
+  .rline{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+  .r-title{font-size:12.5px;font-weight:600;color:var(--txt);line-height:1.5;flex:1;min-width:0;}
+  .tag{font-size:10px;color:var(--green);background:var(--tag-bg);border:1px solid var(--tag-bd);
+    border-radius:4px;padding:1px 5px;white-space:nowrap;}
+  .suber{display:block;font-size:10.5px;color:var(--mid);margin-top:3px;line-height:1.5;}
+  /* 列表源：逐条渲染 */
+  .list{margin-top:6px;border-top:1px dashed var(--line);padding-top:5px;}
+  .list-row{display:flex;gap:6px;font-size:11.5px;color:#cbd5e1;line-height:1.8;}
+  .list-no{color:var(--purple2);flex:0 0 auto;}
+  .list-t{flex:1;min-width:0;}
+  /* 正文（长时折叠） */
+  .body{display:block;font-size:12px;color:#cbd5e1;line-height:1.7;margin-top:5px;
+    white-space:pre-wrap;word-break:break-all;}
+  .body.fold{max-height:110px;overflow:hidden;}
+  .more{display:block;font-size:10.5px;color:var(--purple2);margin-top:4px;}
+  .b-media{display:block;font-size:11px;color:var(--purple2);margin-top:6px;word-break:break-all;line-height:1.5;}
+  .b-intro{display:block;font-size:11.5px;color:#94a3b8;margin-top:6px;font-style:italic;}
+
+  .tip{display:block;font-size:10.5px;color:var(--mid);line-height:1.6;margin-top:5px;}
+  .tip.err{color:#fca5a5;}
+  .ops{margin-top:7px;}
+  .op{height:36px;line-height:36px;text-align:center;font-size:13px;color:#c4b5fd;border-radius:7px;
+    background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.45);}
+  .foot{display:block;font-size:10.5px;color:var(--faint);line-height:1.6;margin-top:6px;}
+
+  /* 提交按钮 */
+  .submit{margin-top:9px;height:42px;line-height:42px;text-align:center;font-size:14.5px;
+    font-weight:600;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-radius:8px;}
+
+  /* 注释 */
+  .notes{margin-top:26px;max-width:820px;background:var(--card);border:1px solid var(--line);
+    border-radius:10px;padding:16px 18px;}
+  .notes h2{font-size:14px;margin:0 0 10px;}
+  .notes table{border-collapse:collapse;width:100%;font-size:12.5px;}
+  .notes th,.notes td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top;}
+  .notes th{color:var(--mid);font-weight:600;}
+  .notes td:first-child{white-space:nowrap;color:var(--purple2);}
+  .notes .k{color:var(--green);}
+</style>
+</head>
+<body>
+  <h1>订阅中心 ·「推送的内容」预览面板 — 富卡片版静态还原</h1>
+  <p class="sub">按 375px 宽等比还原（<code>1rpx = 0.5px</code>）。左：默认的「📐 内容形态示意」；右：点「🔄 拉取真实内容」后的「✅ 真实内容」（右栏缩略图为 2026-09-29 线上 <code>task/build</code> 实测返回的真实图片地址）。两者在 UI 上刻意做了区分——把示意当真实看会产生错误预期。</p>
+
+  <div class="wrap">
+    <!-- ═══════ 左：示意态 ═══════ -->
+    <div class="col">
+      <div class="cap">📐 打开即见的「内容形态示意」<b>零外部请求 · 瞬时</b></div>
+      <div class="phone">
+        <div class="srcs">
+          <div class="src on"><span class="i">🎵</span><span class="l">早餐音乐</span><span class="d">到点自动给群放一首歌</span></div>
+          <div class="src"><span class="i">📰</span><span class="l">新闻速递</span><span class="d">定期推送热点新闻</span></div>
+          <div class="src"><span class="i">📢</span><span class="l">公众号图文</span><span class="d">按关键词订图文资讯</span></div>
+          <div class="src"><span class="i">🔍</span><span class="l">网上搜索</span><span class="d">关键词自动搜图/视频/音频</span></div>
+        </div>
+
+        <div class="fieldrow"><span class="lab">选歌方式</span><span class="pick">指定歌单 ▾</span></div>
+        <div class="fieldrow"><span class="lab">推送全部群</span><span class="sw on"><i></i></span></div>
+        <div class="fieldrow"><span class="lab">同时推给私聊用户</span><span class="sw on"><i></i></span></div>
+        <div class="fieldrow"><span class="lab">同时推送到频道</span><span class="sw"><i></i></span></div>
+
+        <div style="background:rgba(255,255,255,.05);border-radius:7px;padding:9px;font-size:11.5px;color:#7c8db5;margin-bottom:8px;">
+          附言（可选），如：早安，今天也要加油～
+        </div>
+
+        <div class="pv-head">
+          <span class="ico">👁</span>
+          <span class="tx"><span class="t">预览推送内容</span><span class="s">点此收起</span></span>
+          <span class="caret">▴</span>
+        </div>
+
+        <div class="meta">
+          <span>🎯 3 个群（全部群）· 1 个私聊用户</span>
+          <span>⏰ 每天 07:30</span>
+        </div>
+
+        <div class="ricard">
+          <span class="badge">📐 内容形态示意（本地推算，非真实数据）</span>
+          <div class="ph">
+            <span class="ico">🎵</span>
+            <span class="tx">这里会出现一条可点播的语音条（🎵 角标 + 时长）</span>
+          </div>
+          <div class="rline"><span class="r-title">🎵 从你的歌单随机 1 首（共 5 首）</span></div>
+          <span class="suber">副行与徽标由云端给出，示意态一律留空 —— 不拿占位值冒充</span>
+          <span class="body">· 晴天 - 周杰伦
+· 稻香 - 周杰伦
+· 七里香 - 周杰伦
+…… 另 2 首</span>
+          <span class="b-intro">💬 早安，今天也要加油～</span>
+        </div>
+        <span class="tip">💡 「拉取真实内容」由云端现算，和到点发送走同一条代码路径 ⇒ 能提前发现「关键词搜不到 / 视频解析不到可播地址」这类问题。它只构建、不发送，不会打扰任何群或用户。但它会真去外部源取数（B站 / 热榜 / 搜图）；其中「早餐音乐」与「网上搜索 · 音频」还会把音频取回来、往云存储暂存一份（约几 MB，首次点会先弹确认），所以不必反复点。需先选好至少一个目标。</span>
+
+        <div class="ops"><div class="op">🔄 拉取真实内容</div></div>
+      </div>
+    </div>
+
+    <!-- ═══════ 右：真实态（网上搜索·图片，3 张）═══════ -->
+    <div class="col">
+      <div class="cap">✅ 点「拉取真实内容」后（真实数据）<b>云端现算 · 只构建不发送</b></div>
+      <div class="phone">
+        <div class="srcs">
+          <div class="src"><span class="i">🎵</span><span class="l">早餐音乐</span><span class="d">到点自动给群放一首歌</span></div>
+          <div class="src"><span class="i">📰</span><span class="l">新闻速递</span><span class="d">定期推送热点新闻</span></div>
+          <div class="src"><span class="i">📢</span><span class="l">公众号图文</span><span class="d">按关键词订图文资讯</span></div>
+          <div class="src on"><span class="i">🔍</span><span class="l">网上搜索</span><span class="d">关键词自动搜图/视频/音频</span></div>
+        </div>
+
+        <div class="srcs" style="grid-template-columns:repeat(3,1fr);">
+          <div class="src on"><span class="i">🖼</span><span class="l">图片</span><span class="d">最多 3 张</span></div>
+          <div class="src"><span class="i">🎬</span><span class="l">视频</span><span class="d">B站内嵌播放</span></div>
+          <div class="src"><span class="i">🎵</span><span class="l">音频</span><span class="d">语音条内嵌</span></div>
+        </div>
+
+        <div class="fieldrow"><span class="lab">图片张数</span><span class="pick">3 张 ▾</span></div>
+        <div class="fieldrow"><span class="lab">推送全部群</span><span class="sw on"><i></i></span></div>
+        <div class="fieldrow"><span class="lab">同时推给私聊用户</span><span class="sw on"><i></i></span></div>
+        <div class="fieldrow"><span class="lab">同时推送到频道</span><span class="sw on"><i></i></span></div>
+
+        <div style="background:rgba(255,255,255,.05);border-radius:7px;padding:9px;font-size:11.5px;color:#cbd5e1;margin-bottom:8px;">
+          看看这组图
+        </div>
+
+        <div class="pv-head">
+          <span class="ico">👁</span>
+          <span class="tx"><span class="t">预览推送内容</span><span class="s">点此收起</span></span>
+          <span class="caret">▴</span>
+        </div>
+
+        <div class="meta">
+          <span>🎯 1 个群（全部群）· 1 个私聊用户 · 1 个子频道</span>
+          <span>⏰ 每天 10:00</span>
+        </div>
+
+        <div class="chan">
+          <span class="t">📢 频道那边收到的是</span>
+          <span class="d">🃏 封面卡「🔍 网上搜索 · 🖼 图片「秋天的枫叶」」+ 正文内容。频道主动消息需先过 QQ 安全审核，每个子频道每天 ≤20 条。</span>
+        </div>
+
+        <div class="ricard is-real">
+          <span class="badge real">✅ 真实内容 · 15:42 生成（未发送）</span>
+          <div class="thumbs">
+            <img class="thumb" src="https://p0.so.qhimg.com/t04e19da0a513fc70b9.jpg" alt="">
+            <img class="thumb" src="https://picnew9.photophoto.cn/20150712/qiutiandefengye-26807022_1.jpg" alt="">
+            <img class="thumb" src="https://p0.so.qhimg.com/t0414bcaf10625123ef.jpg" alt="">
+          </div>
+          <div class="rline">
+            <span class="r-title">🔍 网上搜索 · 🖼 图片「秋天的枫叶」</span>
+            <span class="tag">🖼 图集 3 张</span>
+          </div>
+          <span class="suber">来源 360</span>
+          <span class="body fold">🔍 网上搜索 · 🖼 图片「秋天的枫叶」
+
+—— 共 3 张 · 来源 360</span>
+          <span class="b-media">📎 这条以 Markdown 卡片发出（图片挂在卡片里，上方缩略图即实际内容）</span>
+        </div>
+        <span class="tip">💡 上方缩略图即真实内容，可点开看大图（左右翻）；某张图防盗链加载不出来会被自动清掉，不会留裂图。预览已去掉 markdown 标记（<code># 标题</code>、<code>**加粗**</code>）—— 实际发到 QQ 里会渲染成标题与加粗。</span>
+
+        <div class="ops"><div class="op">🔄 拉取真实内容</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ 第三栏：视频源（单封面 + 时长 + ▶ 角标）═══════ -->
+  <div class="wrap" style="margin-top:26px;">
+    <div class="col">
+      <div class="cap">🎬 真实态 · 网上搜索「视频」（可内嵌）<b>单封面 + 时长 + ▶ 角标</b></div>
+      <div class="phone">
+        <div class="ricard is-real">
+          <span class="badge real">✅ 真实内容 · 线上 task/build 实测</span>
+          <div class="cover-box">
+            <img class="cover" src="https://i1.hdslb.com/bfs/archive/c4ed902161da702773cf3d1b66a713f1241ce4cd.jpg" alt="">
+            <span class="play">▶</span>
+            <span class="dur">5:59</span>
+          </div>
+          <div class="rline">
+            <span class="r-title">🔍 网上搜索 · 🎬《林清玄散文：秋天的枫叶》 - 感觉不错哈（5:59）</span>
+            <span class="tag">▶ 可内嵌播放</span>
+          </div>
+          <span class="suber">感觉不错哈 · 5:59 · B站</span>
+          <span class="body">🔍 网上搜索 · 🎬《林清玄散文：秋天的枫叶》 - 感觉不错哈（5:59）
+▶️ https://www.bilibili.com/video/BV1mg411h71k</span>
+          <span class="b-media">📎 会附带一条视频消息：https://upos-sz-estghw.bilivideo.com/…mp4</span>
+        </div>
+        <span class="tip">🚨 云端 <code>cover</code> 返回的是 <b>http</b>（B站 / 360 CDN 原始地址），小程序正式版加载不了 http 图 ⇒ 前端统一升 https 后再铺；升级仍失败的（实测 <code>photophoto.cn</code> 的 https 握手失败）走「加载失败即清掉」降级。</span>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="cap">📰 真实态 · 新闻速递（列表源）<b>逐条渲染，不是一坨文本</b></div>
+      <div class="phone">
+        <div class="ricard is-real">
+          <span class="badge real">✅ 真实内容 · 线上 task/build 实测</span>
+          <div class="rline">
+            <span class="r-title">📰 今日热点 · 09/29</span>
+            <span class="tag">📰 3 条</span>
+          </div>
+          <span class="suber">热榜全部</span>
+          <div class="list">
+            <div class="list-row"><span class="list-no">1.</span><span class="list-t">宫廷糕点 泼天流量</span></div>
+            <div class="list-row"><span class="list-no">2.</span><span class="list-t">Tiffany月饼</span></div>
+            <div class="list-row"><span class="list-no">3.</span><span class="list-t">天山深处再现超级工程</span></div>
+          </div>
+          <span class="body fold">📰 今日热点 · 09/29
+1. 宫廷糕点 泼天流量
+2. Tiffany月饼
+3. 天山深处再现超级工程
+—— 热榜全部
+ℹ️ 本次热榜未命中关键词 科技，已改为推送全部热点</span>
+          <span class="more">展开全文 ▾</span>
+        </div>
+        <span class="tip">列表逐条标题由云端 <code>meta.list</code> 给出 —— 前端不再正则拆正文（拆出来的「1. xxx」在 QQ 里也不是这个排版）。长正文（≥7 行或 ≥200 字）默认折叠，避免把下面的「创建定时推送」按钮顶出屏幕。</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h2>这次改动里几个不显眼但重要的点</h2>
+    <table>
+      <tr><th>要点</th><th>说明</th></tr>
+      <tr>
+        <td>两种状态必须分得清</td>
+        <td>示意徽标是灰的、真实徽标是<span class="k">绿的</span>。示意态<b>缩略图恒空</b>，只用虚线块写明「这里会出现什么」——不拿占位图冒充封面；真实态本来没图时整块不渲染。</td>
+      </tr>
+      <tr>
+        <td>改配置 ⇒ 真实内容立刻作废</td>
+        <td>靠配置签名（源 / 关键词 / 条数 / 目标 / 时间…）比对，一旦变化就撤下真实内容、退回示意。不这么做，会出现「改了关键词、预览还是上一版」这种最容易被误信的不同步。</td>
+      </tr>
+      <tr>
+        <td>真实构建会取音源</td>
+        <td>「早餐音乐」与「网上搜索 · 音频」复用点歌链路，每次都会往云存储<b>新建</b>一份音频（几 MB，不复用缓存）⇒ 首次拉取先弹确认，且同配置 20 秒内不许重复生成。这是实测发现的真实成本，不能含糊过去。</td>
+      </tr>
+      <tr>
+        <td>封面取卡片，不取 text</td>
+        <td>网上搜索·图片真实发出去的是 <code>card.markdown</code>（一串 <code>![alt #宽 #高](url)</code>）；<code>items[].text</code> 只是「1. 关键词 / 2. 关键词 …」的文字版。预览优先取卡片里的图铺网格，否则完全看不出「这是 3 张图」。</td>
+      </tr>
+      <tr>
+        <td>🚨 缩略图必须升 https</td>
+        <td>2026-09-29 线上实测抓到：云端 <code>cover</code> 是 http（B站 <code>i1.hdslb.com</code> / 360 <code>p0.so.qhimg.com</code>），小程序正式版加载不了 http 图 ⇒ 视频 / 音频这类「卡片为空、只能回落 cover」的源会整块白掉。新增 <code>_httpsUrl()</code> 统一升级；相对地址 / 其它协议直接丢弃，不挂注定裂的图。</td>
+      </tr>
+      <tr>
+        <td>频道里图片不原生铺开</td>
+        <td>实测：图片源的频道形态是 <code>embed</code> 封面卡（首图当封面）+ 正文文字，不是 <code>image</code>（<code>_chanForm</code> 只在 <code>media.fileType===1</code> 时用 image，而图集内容 media 恒为 null）。既有文案「频道里图片可原生展示」已同步修正。</td>
+      </tr>
+      <tr>
+        <td>只升级呈现，不动语义</td>
+        <td>仍按关键词自动取第一条，未引入「已选条目」字段（media 页是「搜索→挑一条→发送」，语义不同）。云端新增的 <code>title/cover/meta</code> 是<b>纯附加字段</b>：scheduler 只读 <code>text/media/card/chan</code> ⇒ 新旧版本混跑不会产生缺字段故障。</td>
+      </tr>
+    </table>
+  </div>
+</body>
+</html>

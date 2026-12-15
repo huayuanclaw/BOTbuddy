@@ -1,0 +1,30 @@
+id: group
+name: 群管理
+version: 1.0.0
+author: builtin
+category: group
+description: 群禁言/踢人/角色/公告等群聊管理
+builtin: true
+module: group
+entry: commands.py
+dependencies: []
+conflicts: []
+provides:
+- 禁言
+- 解禁
+- 全员禁言
+- 全员解禁
+- 踢
+- 角色列表
+- 给角色
+- 建角色
+- 删角色
+- 公告
+- 频道列表
+- 建频道
+- 删频道
+- 频道诊断
+- 禁言
+config:
+  enabled: true
+auto_generated: false

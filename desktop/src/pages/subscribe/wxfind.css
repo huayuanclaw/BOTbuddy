@@ -1,0 +1,226 @@
+/* =========================================================================
+   订阅中心 · 微信文章「搜到 / 解析 / 发送」（.wxf-*）
+   -------------------------------------------------------------------------
+   与 .psh-*（定时推送）/ .sdl-*（每日早报）/ .gt-*（群工具）同一套纸语变量：
+   全部颜色走 var()，亮/暗主题自动跟随，无硬编码色值。
+   🚨 不使用全局 .field（单行 flex + 64px 标签）承载多行内容，也不使用 .grid
+      （那是 table 皮肤，并不分栏）；表单统一 .psh-row / .psh-grid，
+      专用区域用 .wxf-*，避免再次出现文字竖排、说明横向裁切。
+   2026-11-07 第二轮：内嵌页放大 + 固定定位全宽展开 + 缩放条；
+      结果列表改成「标题 / 摘要 / 来源日期 / 封面」卡片，不再铺一整串裸 URL。
+   2026-11-07 第三轮：修「内嵌页只占顶部约 180px、下面整片米色空白」——
+      误把 webview 的 display:flex 覆盖成 block，Electron 内部子 iframe 不再
+      撑满容器，露出的其实是 .wxf-frame 的 --bg-2 背景。现改为 frame 自身
+      flex 列 + webview flex:1/min-height:0，两个形态都真正铺满；框高随视口
+      clamp 自适应，配合 fitZoom 自动适配宽度消掉横向滚动条。
+   ========================================================================= */
+
+.page-subscribe-wechat-find { display: block; max-width: 1280px; padding-bottom: 32px; }
+.page-subscribe-wechat-find > h2 { margin: 0 0 8px; font-size: 21px; }
+.page-subscribe-wechat-find > .tabs { margin-top: 14px; }
+
+.wxf-card {
+  padding: 18px 20px 20px; margin-bottom: 14px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-1);
+}
+.wxf-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.wxf-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.wxf-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wxf-status { min-width: 0; font-size: 12px; line-height: 1.7; color: var(--text-3); word-break: break-all; }
+.wxf-status.is-ok { color: var(--ok-text); }
+
+/* 频道主动消息 304023：平台只收下等人工审核，必须显示成「未送达」而不是成功。
+   黄色警示块 + 一个真查消息列表的核对按钮，不靠回执下结论。 */
+.wxf-audit {
+  margin-top: 12px; padding: 12px 14px;
+  border: 1px solid var(--warn); border-left-width: 3px; border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+}
+.wxf-audit-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.wxf-audit-head > b { font-size: 13px; color: var(--warn-text); }
+.wxf-audit-code {
+  padding: 1px 7px; border: 1px solid var(--warn); border-radius: 999px;
+  font-size: 11px; color: var(--warn-text); white-space: nowrap;
+}
+.wxf-audit-body { font-size: 12px; line-height: 1.7; color: var(--text-2); word-break: break-word; }
+.wxf-audit-ops { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 9px; }
+.wxf-zoom { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; }
+.wxf-zoom-label { font-size: 12px; color: var(--text-3); min-width: 42px; text-align: center; }
+.wxf-zoom-mode { font-size: 11px; color: var(--text-3); white-space: nowrap; }
+
+/* 内嵌浏览器：高度随窗口自适应，最低 600px；「展开」后固定定位铺满窗口。
+   frame 自身是 flex 列容器：浮层条（仅展开态）占 44px，其余全给 webview。 */
+.wxf-frame {
+  position: relative;
+  display: flex; flex-direction: column;
+  width: 100%;
+  height: 660px; /* 旧版 Chromium 不支持 clamp() 时的兜底 */
+  height: clamp(600px, calc(100vh - 180px), 920px);
+  margin-top: 12px; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-2);
+}
+/* 🚨 Electron 官方 CSS Styling Notes：webview 内部依赖 UA 的 display:flex 让
+   子 iframe 填满容器，禁止覆盖成 block / inline-block。上一轮覆盖成 block 后
+   来宾页只剩固有高度，下面整片米色就是 .wxf-frame 的 --bg-2 透出（不是页面空白）。
+   这里保持 flex，并用 flex:1 1 auto + min-height:0 吃掉 frame 的全部剩余高度。 */
+.wxf-frame > webview {
+  display: flex; flex-direction: column;
+  flex: 1 1 auto; min-height: 0; width: 100%;
+}
+.wxf-frame.is-expanded {
+  position: fixed; inset: 10px; z-index: 60;
+  width: auto; height: auto; margin: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  border: 2px solid var(--accent); border-radius: var(--radius);
+  background: var(--bg-1);
+}
+.wxf-frame.is-expanded > webview { flex: 1 1 auto; min-height: 0; width: 100%; }
+/* 默认隐藏内嵌页：离屏但保持固定尺寸，guest 仍会加载并触发 dom-ready，
+   executeJavaScript 仍能读到结果页 DOM。🚨 禁 display:none（Chromium 会直接
+   不渲染 guest，整条「搜文章 → 累积列表」链路就断了）；折叠成 height:0 同样
+   会让搜狗切到窄屏版式，也不可用。 */
+.wxf-frame.is-hidden {
+  position: fixed; left: -20000px; top: 0;
+  width: 1280px; height: 900px; margin: 0;
+  border: 0; border-radius: 0;
+  opacity: 0; pointer-events: none;
+}
+.wxf-frame.is-hidden > webview { flex: 1 1 auto; min-height: 0; width: 100%; }
+
+/* 翻页条：上一页 / 页码 / 下一页 / 状态 / 清空，窄屏自动换行 */
+.wxf-pager {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 12px; min-width: 0;
+}
+.wxf-pager-now { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.wxf-pager .wxf-status { flex: 1 1 180px; min-width: 0; }
+/* 浮层条改成普通 flex item（不再 absolute 盖在 webview 上），webview 才能
+   拿到条下面的全部高度；两个形态共用同一套撑满逻辑。 */
+.wxf-float-bar {
+  position: relative; flex: 0 0 44px; z-index: 2;
+  display: flex; align-items: center; gap: 12px; padding: 0 12px;
+  box-sizing: border-box; background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+}
+.wxf-float-bar .wxf-status {
+  flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.wxf-fallback {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+  padding: 26px 18px; text-align: center; font-size: 13px; line-height: 1.8;
+  color: var(--text-3);
+}
+
+/* 本页文章列表：对齐搜狗结果页的阅读顺序 —— 标题 / 两行摘要 / 来源日期 / 封面。
+   URL 只留在 data-url 与 title 属性里，不再作为可见文本铺满卡片。 */
+.wxf-links { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wxf-link {
+  display: grid; grid-template-columns: minmax(0, 1fr) 116px;
+  gap: 8px 14px; align-items: start; min-width: 0;
+  padding: 12px 14px; border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm); background: var(--bg-2);
+}
+.wxf-link-main { min-width: 0; }
+.wxf-link-title {
+  font-size: 14px; font-weight: 600; line-height: 1.5;
+  color: var(--accent); word-break: break-word;
+}
+.wxf-link-desc {
+  margin-top: 4px; font-size: 12px; line-height: 1.7; color: var(--text-2);
+  word-break: break-word; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.wxf-link-meta {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 6px; font-size: 11px; line-height: 1.6; color: var(--text-3);
+}
+.wxf-link-host { text-decoration: underline dotted; cursor: help; }
+.wxf-link-cover {
+  display: block; width: 116px; height: 78px; object-fit: cover;
+  border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
+  background: var(--bg-1);
+}
+.wxf-link-cover-empty {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--text-3);
+}
+.wxf-link-ops {
+  grid-column: 1 / -1; display: flex; align-items: center;
+  gap: 12px; flex-wrap: wrap;
+}
+.wxf-link-url {
+  margin-top: 3px; font-size: 11px; line-height: 1.6;
+  color: var(--text-3); word-break: break-all;
+}
+
+/* 解析结果：两列键值，窄屏退一列 */
+.wxf-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px; min-width: 0;
+}
+.wxf-kv { min-width: 0; }
+.wxf-kv > span { display: block; margin-bottom: 3px; font-size: 11px; color: var(--text-3); }
+.wxf-kv > div { font-size: 13px; line-height: 1.6; color: var(--text); word-break: break-word; }
+
+.wxf-pre {
+  margin-top: 6px; white-space: pre-wrap; word-break: break-word;
+  font-size: 12px; line-height: 1.75;
+  padding: 12px 14px; border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm); background: var(--bg-2); color: var(--text-2);
+}
+
+@media (max-width: 860px) {
+  .wxf-grid { grid-template-columns: 1fr; }
+  .wxf-frame { height: clamp(420px, calc(100vh - 220px), 640px); }
+  .wxf-link { grid-template-columns: minmax(0, 1fr) 88px; }
+  .wxf-link-cover { width: 88px; height: 64px; }
+}
+
+/* 页头：标题 + 「使用说明」入口，窄屏自动换行不挤压 */
+.wxf-page-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.wxf-page-head h2 { margin: 0; }
+/* 首页右上两个动作并排：窄屏自动换行，不与标题抢一行 */
+.wxf-head-actions {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+
+/* 使用说明弹层：复用全局 .modal-mask / .modal 的纸语皮肤，
+   内容区独立滚动，头尾固定；默认不渲染，不占页面高度。*/
+.wxf-help {
+  max-width: 620px; display: flex; flex-direction: column;
+  max-height: 84vh; overflow: hidden;
+}
+.wxf-help-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex: 0 0 auto; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.wxf-help-head b { font-size: 15px; font-weight: 600; color: var(--text); }
+.wxf-help-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 2px 4px;
+}
+.wxf-help-sec { margin-bottom: 14px; }
+.wxf-help-sec:last-child { margin-bottom: 2px; }
+.wxf-help-t {
+  font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px;
+}
+.wxf-help-body p { margin: 0 0 6px; line-height: 1.85; color: var(--text-2); }
+.wxf-help-body ol { margin: 0; padding-left: 20px; }
+.wxf-help-body li { margin-bottom: 4px; line-height: 1.85; color: var(--text-2); }
+.wxf-help-foot {
+  display: flex; justify-content: flex-end; flex: 0 0 auto;
+  padding-top: 10px; border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .wxf-help { max-width: 100%; max-height: 90vh; }
+}

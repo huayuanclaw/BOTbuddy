@@ -1,0 +1,60 @@
+{
+  "name": "scrollpad-a8（A 类 8 处，2026-09-20 首批）",
+  "backupDir": "scripts/_a8_backup",
+  "_note": "group.wxml 站点不参与本批校验：该文件随后被 scrollpad-b4 再次改动（956 行新增 2 行），_a8_backup 里是两批改动之前的内容，与现文件必然相差 4 行。B 批对 group.wxml 有独立校验。",
+  "wxml": [
+    {
+      "bak": "admin~tags~index~index.wxml",
+      "cur": "miniprogram/pages/admin/tags/index/index.wxml",
+      "innerClass": "modal-body-inner",
+      "n": 3
+    },
+    {
+      "bak": "control~control.wxml",
+      "cur": "miniprogram/pages/control/control.wxml",
+      "innerClass": "result-area-inner",
+      "n": 1
+    },
+    {
+      "bak": "plugins~plugins.wxml",
+      "cur": "miniprogram/pages/plugins/plugins.wxml",
+      "innerClass": "modal-body-inner",
+      "n": 1
+    },
+    {
+      "bak": "voice~index~index.wxml",
+      "cur": "miniprogram/pages/voice/index/index.wxml",
+      "innerClass": "modal-body-inner",
+      "n": 2,
+      "nPatch": 2,
+      "allowedPatch": [
+        { "from": "class=\"modal-body\"", "to": "class=\"modal-body modal-body-scroll\"" }
+      ]
+    }
+  ],
+  "wxss": [
+    {
+      "cur": "miniprogram/pages/admin/tags/index/index.wxss",
+      "base": ".modal-body",
+      "inner": ".modal-body-inner"
+    },
+    {
+      "cur": "miniprogram/pages/control/control.wxss",
+      "base": ".result-area",
+      "inner": ".result-area-inner"
+    },
+    {
+      "cur": "miniprogram/pages/plugins/plugins.wxss",
+      "base": ".modal-body",
+      "inner": ".modal-body-inner"
+    },
+    {
+      "cur": "miniprogram/pages/voice/index/index.wxss",
+      "base": ".modal-body",
+      "inner": ".modal-body-inner",
+      "keepPadding": true,
+      "zeroModifier": ".modal-body.modal-body-scroll"
+    }
+  ],
+  "audit": { "A": 0, "B": 0 }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+  <rect width="480" height="300" fill="#f5efe3"/>
+  <rect x="28" y="24" width="424" height="252" rx="12" fill="#fffdf8" stroke="#cfc4b1" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="176" y="88" width="128" height="92" rx="8" fill="none" stroke="#b9ac97" stroke-width="3"/>
+  <circle cx="212" cy="118" r="10" fill="#d9cdb9"/>
+  <path d="M188 168 l34 -30 l24 20 l22 -26 l36 36z" fill="#e3d8c4"/>
+  <text x="240" y="222" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="20" fill="#7a6c58">暂无菜品图片</text>
+  <text x="240" y="248" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="13" fill="#9a8b74">已使用随插件提供的占位图 · 菜谱内容不受影响</text>
+</svg>

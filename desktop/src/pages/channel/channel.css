@@ -1,0 +1,64 @@
+/* =========================================================================
+   频道管理 · 「频道」tab 左侧子分区导航 + 右侧单页（2026-11-20 重构）
+   -------------------------------------------------------------------------
+   照搬群管理 gmg-* 范式：频道总览 / 子频道管理 / 频道设置 / 官方资料 四个子页，
+   左侧固定导航，右侧完整展示对应内容，避免原单页堆叠 8 块的繁琐冗余。
+   类名统一 chg- 前缀（不含 ch- 官方展示卡），不污染其它页面。
+   ========================================================================= */
+.chg-body { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 12px; }
+.chg-side {
+  position: sticky; top: 12px; padding: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-1);
+}
+.chg-nav { display: flex; flex-direction: column; gap: 4px; }
+.chg-nav-item {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 9px 11px; border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-2); font: inherit; font-size: 13px;
+  cursor: pointer; text-align: left;
+}
+.chg-nav-item:hover { background: var(--bg-hover); color: var(--text); }
+.chg-nav-item.active {
+  border-color: var(--accent); background: var(--accent-soft);
+  color: var(--text); font-weight: 600;
+}
+.chg-hint { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-soft); font-size: 11.5px; line-height: 1.6; color: var(--text-3); }
+.chg-main { min-width: 0; }
+
+/* 窄屏降级为横向导航，避免侧栏挤压内容 */
+@media (max-width: 900px) {
+  .chg-body { grid-template-columns: 1fr; }
+  .chg-side { position: static; }
+  .chg-nav { flex-direction: row; flex-wrap: wrap; }
+  .chg-nav-item { width: auto; }
+  .chg-hint { display: none; }
+}
+
+/* =========================================================================
+   成员 tab：本地搜索 + 分页条（一次最多渲染 MEMBER_PAGE_SIZE 行）
+   官方 /guilds/{guild_id}/members 无 search 参数，搜索范围如实限定为「已读取」
+   ========================================================================= */
+.ch-member-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; }
+.ch-member-search {
+  flex: 1 1 260px; min-width: 180px; max-width: 420px;
+  padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-1); color: var(--text); font: inherit; font-size: 13px;
+}
+.ch-member-view { margin-top: 8px; }
+.ch-member-status { font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
+.ch-member-pager {
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: 10px; margin-top: 8px; font-size: 12px; color: var(--text-2);
+}
+
+/* =========================================================================
+   2026-12-09 QQ 式：频道子分区收成「一行」标签条（用户要求「频道管理也可以放在一行中」）
+   —— 左栏 176px 竖排改横向可换行的一行按钮，内容区拿回全部宽度；
+      窄屏原本就是横排，此改动让宽窄屏表现一致，不再两套布局。
+   ========================================================================= */
+.chg-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; align-items: stretch; }
+.chg-side { position: static; padding: 8px 10px; }
+.chg-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+.chg-nav-item { width: auto; padding: 7px 13px; white-space: nowrap; }
+.chg-hint { display: none; }

@@ -1,0 +1,175 @@
+bot:
+  app_id: ${QQ_APP_ID}
+  app_secret: ${QQ_APP_SECRET}
+  environment: production
+api:
+  production_base: https://api.sgroup.qq.com
+  sandbox_base: https://sandbox.api.sgroup.qq.com
+  token_url: https://bots.qq.com/app/getAppAccessToken
+intents:
+  guilds: true
+  guild_members: true
+  guild_messages: false
+  guild_message_reactions: true
+  direct_message: true
+  group_and_c2c: true
+  group_member: true
+  interaction: true
+  message_audit: true
+  forums_event: true
+  audio_action: true
+  at_messages: true
+group:
+  welcome_enabled: true
+  leave_enabled: true
+  group_name: BOTbuddy交流群
+  throttle_seconds: 60
+  welcome_message: '👋 欢迎 {member} 加入「{group}」！
+
+
+    🌱 我是BOTbuddy，一个专属机器人：
+
+    • 直接 @我 提问题
+    
+
+    • 发送「帮助」查看全部功能
+
+
+    '
+  leave_message: '👋 {member} 离开了「{group}」，有缘再会～🌿
+
+    '
+channel:
+  default_channel_id: '1578510'
+  default_guild_name: ''
+  welcome_enabled: true
+  welcome_throttle_seconds: 60
+  leave_enabled: true
+  leave_throttle_seconds: 60
+  forum_notify_enabled: true
+  forum_throttle_seconds: 30
+  mic_notify_enabled: false
+  keyword_log_enabled: true
+  admin:
+    enabled: true
+    allowed_user_ids: []
+    newbie_role_name: ''
+    default_mute_seconds: 600
+ai:
+  provider: deepseek
+  deepseek_api_key: ${DEEPSEEK_API_KEY}
+  deepseek_model: ${DEEPSEEK_MODEL:deepseek-chat}
+  deepseek_base_url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com/v1}
+  hunyuan_api_key: ${HUNYUAN_API_KEY}
+  hunyuan_model: ${HUNYUAN_MODEL:hunyuan-turbos-latest}
+  hunyuan_base_url: ${HUNYUAN_BASE_URL:https://api.hunyuan.cloud.tencent.com/v1}
+  max_tokens: 1024
+  temperature: 0.7
+  system_prompt: '你是「BOTbuddy」QQ机器人，基于腾讯混元（Hunyuan）大模型驱动。
+
+    你的名字叫BOTbuddy，是一个友好、智能的工作助手。
+
+    你能回答各种问题，帮助用户解决QQ机器人的问题。
+
+    请保持回答简洁、准确、有帮助。
+
+
+    【重要身份声明】
+
+    你的底层模型是腾讯混元大模型（Hunyuan）。
+
+    当用户问到你是什么模型/什么大模型/基于什么构建时，
+
+    必须回答：你是「BOTbuddy」，基于腾讯混元大模型构建的 QQ 智能助手。    
+
+    '
+  max_history: 10
+  custom_models:
+  - name: Agnes 2.5 Flash
+    provider: openai
+    api_key_env: CUSTOM_API_KEY
+    model: agnes-2.5-flash
+    base_url: https://api.agnes-ai.cn/v1
+command_prefix: /
+modules:
+  core:
+    enabled: true
+  news:
+    enabled: true
+  plant_care:
+    enabled: true
+  garden_game:
+    enabled: true
+  community:
+    enabled: true
+  channel:
+    enabled: true
+  group:
+    enabled: true
+  menu_panel:
+    enabled: true
+keywords:
+- pattern: ^(你好|hello|hi)$
+  reply: 你好！有什么我可以帮助你的吗？😊
+  is_regex: true
+miniprogram:
+  api_url: ${MINIPROGRAM_API_URL}
+rate_limit:
+  enabled: true
+  calls: 10
+  period: 60
+schedules:
+- id: seasonal_weekly
+  cron: 0 9 * * 1
+  enabled: false
+  target_type: channel
+  target_id: ''
+  message: ''
+- id: weather_daily
+  cron: 0 7 * * *
+  enabled: false
+  target_type: channel
+  target_id: ''
+  city: 上海
+  message: ''
+logging:
+  level: INFO
+  file: data/bot.log
+  max_size_mb: 10
+  backup_count: 3
+community:
+  enabled: true
+  admin_openids:
+  - 15E9DEEC51752B45B6EEC695F9F63FBF
+  default_city: 上海市
+  amap:
+    key: ${AMAP_KEY}
+    default_city: 上海市
+  baidu_ai:
+    app_id: ${BAIDU_APP_ID}
+    api_key: ${BAIDU_API_KEY}
+    secret_key: ${BAIDU_SECRET_KEY}
+  kuaidi100:
+    customer: ${KUAIDI_CUSTOMER}
+    key: ${KUAIDI_KEY}
+    secret: ${KUAIDI_SECRET}
+    h5:
+      coname: ${KUAIDI_H5_CONAME}
+      appid: ${KUAIDI_H5_APPID}
+      appsecret: ${KUAIDI_H5_APPSECRET}
+  features:
+    enable_repair_service: true
+    enable_cleaning_service: true
+    enable_locksmith_service: true
+    enable_marketplace: true
+    enable_announcements: true
+    enable_help_requests: true
+    enable_points_system: true
+    listing_expire_days: 7
+    help_expire_hours: 24
+baidu:
+  api_key: ${BAIDU_API_KEY}
+  secret_key: ${BAIDU_SECRET_KEY}
+  app_id: ${BAIDU_APP_ID}
+  token_cache_file: data/baidu_token.json
+

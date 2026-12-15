@@ -1,0 +1,69 @@
+{
+  "name": "scrollpad-b4（B 类 4 处：ai×1 / dashboard×2 / group×1）",
+  "backupDir": "scripts/_b4_backup",
+  "_usage": "同一份配置驱动两件事：改写读 opens[].open/expect 与 patchOpen/alsoMove；校验读 bak/n/inline。新增批次请复制本文件改内容，不要复制脚本。",
+  "wxml": [
+    {
+      "cur": "miniprogram/pages/ai/ai.wxml",
+      "bak": "ai~ai.wxml",
+      "innerClass": "chat-msgs-inner",
+      "n": 1,
+      "opens": [
+        {
+          "open": 185,
+          "expect": "<scroll-view class=\"chat-msgs\" scroll-y enhanced show-scrollbar=\"{{false}}\" scroll-into-view=\"chatBottom\">"
+        }
+      ]
+    },
+    {
+      "cur": "miniprogram/pages/dashboard/dashboard.wxml",
+      "bak": "dashboard~dashboard.wxml",
+      "innerClass": "active-modal-body-inner",
+      "n": 2,
+      "opens": [
+        {
+          "open": 159,
+          "expect": "<scroll-view wx:else class=\"active-modal-body\" scroll-y enhanced show-scrollbar=\"{{false}}\""
+        },
+        {
+          "open": 205,
+          "expect": "<scroll-view wx:else class=\"active-modal-body\" scroll-y enhanced show-scrollbar=\"{{false}}\">"
+        }
+      ]
+    },
+    {
+      "cur": "miniprogram/pages/group/group.wxml",
+      "bak": "group~group.wxml",
+      "innerClass": "diag-modal-body-inner",
+      "n": 1,
+      "inline": true,
+      "opens": [
+        {
+          "open": 956,
+          "expect": "<scroll-view class=\"diag-modal-body\" scroll-y=\"true\">{{_diagModal.content}}</scroll-view>"
+        }
+      ]
+    }
+  ],
+  "wxss": [
+    {
+      "cur": "miniprogram/pages/ai/ai.wxss",
+      "base": ".chat-msgs",
+      "inner": ".chat-msgs-inner"
+    },
+    {
+      "cur": "miniprogram/pages/dashboard/dashboard.wxss",
+      "base": ".active-modal-body",
+      "inner": ".active-modal-body-inner"
+    },
+    {
+      "cur": "miniprogram/pages/group/group.wxss",
+      "base": ".diag-modal-body",
+      "inner": ".diag-modal-body-inner",
+      "alsoMove": ["user-select", "-webkit-user-select"],
+      "baseMustHave": ["white-space", "font-family", "line-height"],
+      "innerMustHave": ["user-select", "-webkit-user-select"]
+    }
+  ],
+  "audit": { "A": 0, "B": 0 }
+}

@@ -1,0 +1,79 @@
+{
+  "id": "dream-showapi",
+  "name": "周公解梦",
+  "version": "1.1.0",
+  "description": "周公解梦：按关键词检索梦境条目与解读明细，支持翻页；一级菜单下设二级菜单可输入任意梦境内容，结果全部来自真实查询，不内置任何解梦数据。",
+  "category": "生活",
+  "author": "BOTbuddy",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "capabilities": ["query", "structured-result", "remote-api", "credential-required", "qq-l2-menu", "pagination"],
+  "commands": [
+    {
+      "name": "周公解梦",
+      "description": "一级按钮进同名二级菜单，不再直接发固定示例「梦见蛇」",
+      "example": "周公解梦"
+    },
+    {
+      "name": "解梦 <梦境>",
+      "description": "输入任意梦境内容（enter:false 前缀 `解梦 `）",
+      "example": "解梦 蛇"
+    },
+    {
+      "name": "梦见 <梦境>",
+      "description": "输入任意梦境内容（enter:false 前缀 `梦见 `）",
+      "example": "梦见 牙掉了"
+    },
+    {
+      "name": "梦到 <梦境>",
+      "description": "输入任意梦境内容（enter:false 前缀 `梦到 `）",
+      "example": "梦到 飞翔"
+    },
+    {
+      "name": "解梦 <梦境> 第N页",
+      "description": "按官方 page 真分页，总页数来自上游 allPages",
+      "example": "解梦 蛇 第2页"
+    }
+  ],
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": true,
+    "label": "梦境关键词",
+    "placeholder": "例如：解梦 蛇、梦见牙掉了、梦到 飞翔、解梦 蛇 第2页",
+    "examples": ["解梦 蛇", "梦见牙掉了", "梦到 飞翔", "我昨晚梦见蛇", "解梦 蛇 第2页"],
+    "maxLength": 40
+  },
+  "output": {
+    "schema": "dream/v1",
+    "fields": ["mode", "query", "keyword", "total", "pagination", "truncated", "items", "sources", "disclaimer", "replyText"]
+  },
+  "assets": {
+    "dir": "assets",
+    "placeholder": "placeholder.svg"
+  },
+  "config": {
+    "apiPath": "/1601-2",
+    "dataSource": "showapi-1601",
+    "qqL2Menu": "一级菜单「🔮 周公解梦」进同名二级菜单（3 个 enter:false 前缀），用户输入自己的梦境内容后发送",
+    "prefixAvoidFirstWord": "前缀刻意不用「周公解梦 」：replyCatalog 分类解析会退化首词，带参数文本会再次打开二级菜单；用 解梦 / 梦见 / 梦到 三个前缀真落到插件链",
+    "maxReplyChars": "1800",
+    "paginationParam": "page（第N页 / page=N，未指定回 1；总页数取自上游 allPages，缺失如实标注）"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/1601-2"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 6500,
+    "maxBytes": 524288,
+    "note": "只调用 ShowAPI 周公解梦 1601 的固定接入点 /1601-2；AppKey 由主程序从 plugin_credentials 注入，插件拿不到明文。与 recipe-showapi / news-showapi / health-showapi 共用同一 showapiAppKey 凭据（鉴权同为 query 参数 appKey）；v1.1.0 支持官方 page 真分页与一级菜单下的二级菜单"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "trigger": "dream-intent",
+    "description": "只认含「梦 / 解梦 / 周公解梦 / 梦境」等显式解梦意图的词，其余消息一律不认领，绝不劫持聊天；一级按钮「🔮 周公解梦」进二级菜单，三个 enter:false 前缀按钮（解梦 / 梦见 / 梦到）只把前缀填进输入框，用户补上自己的梦境内容后发送，命中后按关键词与页码调用 /1601-2 解梦详细"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "number-fortune-showapi",
+  "name": "号码吉凶测算",
+  "version": "1.1.0",
+  "apiVersion": 1,
+  "description": "基于周易数理的数字吉凶分析工具，通过手机号、车牌号、QQ号、公司名等信息，提供吉凶预测及建议，助您在生活中趋吉避凶，做出更适合的选择。一级菜单下设二级菜单，结果全部来自真实查询。",
+  "entry": "index.js",
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": true,
+    "label": "号码吉凶测算",
+    "placeholder": "测吉凶 手机 13778888777 / 测吉凶 车牌 沪A12345 / 测吉凶 QQ 123456 / 测吉凶 公司 腾讯科技 / 测吉凶 姓名 张三",
+    "examples": ["测吉凶 手机 13778888777", "测吉凶 车牌 沪A12345", "测吉凶 QQ 123456", "测吉凶 公司 腾讯科技", "测吉凶 姓名 张三"],
+    "maxLength": 60
+  },
+  "output": {
+    "schema": "number-fortune/v1",
+    "fields": ["type", "query", "apiPath", "number", "shuli", "qianyu", "jixiong", "xiangjie", "extraLines", "content", "sections", "groupCount", "omittedGroups", "truncated", "title", "remark", "disclaimer", "replyText"]
+  },
+  "assets": {
+    "dir": "assets",
+    "placeholder": "placeholder.svg"
+  },
+  "config": {
+    "apiPath": "/1617-1",
+    "apiPaths": ["/1617-1", "/1617-2", "/1617-3", "/1617-4", "/1617-5"],
+    "maxSectionGroups": "6",
+    "maxReplyChars": "1800",
+    "dataSource": "showapi-1617"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/1617-1", "/1617-2", "/1617-3", "/1617-4", "/1617-5"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 6500,
+    "maxBytes": 524288,
+    "note": "调用 ShowAPI 号码吉凶 1617 的全部 5 个接入点（1617-1 手机 / 1617-2 车牌 / 1617-3 QQ / 1617-4 公司名 / 1617-5 姓名打分）；AppKey 由主程序从 plugin_credentials 注入，插件拿不到明文。与 recipe-showapi / news-showapi / health-showapi / dream-showapi / disease-showapi / hotsearch-showapi / poetry-showapi / lunar-showapi / horoscope-showapi / horoscope-pairing-showapi 共用同一 showapiAppKey 凭据（鉴权同为 query 参数 appKey，填一次十五用）"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "description": "只认含「吉凶 / 测吉凶 / 号码吉凶 / 姓名打分 / 周易数理 / 趋吉避凶」等显式意图、且能识别出手机号/车牌/QQ/公司名/姓名之一的词，其余消息一律不认领，绝不劫持聊天；命中后按识别出的类型查对应 1617 接入点。一级菜单下有二级菜单，5 个 enter:false 类型前缀让用户输入任意测算对象"
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

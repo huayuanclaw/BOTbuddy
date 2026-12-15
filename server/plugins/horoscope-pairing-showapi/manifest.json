@@ -1,0 +1,71 @@
+{
+  "id": "horoscope-pairing-showapi",
+  "name": "在线星座配对",
+  "version": "1.0.0",
+  "builtin": true,
+  "apiVersion": 1,
+  "description": "星座配对指数与缘分解析查询，数据结果仅供娱乐参考；直接说出两个星座名即可触发，结果全部来自真实查询。",
+  "entry": "index.js",
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": true,
+    "label": "星座配对",
+    "placeholder": "如：白羊座 配 金牛座 / 白羊男和金牛女配对 / 狮子座速配处女座",
+    "examples": ["白羊座 配 金牛座", "白羊男和金牛女配对", "狮子座速配处女座", "双子座跟水瓶座合不合"],
+    "maxLength": 60
+  },
+  "output": {
+    "schema": "horoscope-pairing/v1",
+    "fields": ["star1", "star2", "gender1", "gender2", "starLabel1", "starLabel2", "proportion", "love", "married", "affection", "friendship", "lqxy", "forever", "match", "predestination", "suggest", "info", "matchCase", "attention", "review", "genderNote", "sources", "disclaimer", "replyText"]
+  },
+  "commands": [
+    {
+      "name": "白羊座 配 金牛座",
+      "description": "两个星座名 + 「配 / 配对 / 速配 / 合不合」触发；缺性别按男 / 女默认组合",
+      "example": "白羊座 配 金牛座"
+    },
+    {
+      "name": "白羊男 和 金牛女 配对",
+      "description": "显式带性别组合精确查询",
+      "example": "白羊男和金牛女配对"
+    },
+    {
+      "name": "狮子座 速配 处女座",
+      "description": "「速配 / 匹配」同义触发词",
+      "example": "狮子座速配处女座"
+    },
+    {
+      "name": "双子座 跟 水瓶座 合不合",
+      "description": "「合不合 / 匹配度」类口语触发",
+      "example": "双子座跟水瓶座合不合"
+    }
+  ],
+  "assets": {
+    "dir": "assets",
+    "placeholder": "placeholder.svg"
+  },
+  "config": {
+    "apiPath": "/872-2",
+    "dataSource": "showapi-872"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/872-2"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 6500,
+    "maxBytes": 524288,
+    "note": "只调用 ShowAPI 星座配对 872-2；AppKey 由主程序从 plugin_credentials 注入，插件拿不到明文。与 recipe-showapi / news-showapi / health-showapi / dream-showapi / disease-showapi / hotsearch-showapi / poetry-showapi / lunar-showapi / number-fortune-showapi / horoscope-showapi 共用同一份 showapiAppKey 凭据（鉴权同为 query 参数 appKey）"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "description": "只认含两个不同星座（如「白羊座 配 金牛座」）或「单星座 + 配对 / 速配 / 匹配 / 合不合」显式配对词的消息；单个星座且无配对词一律让位给 horoscope-showapi 运势插件，绝不抢认领。性别缺省时按「男 / 女」默认组合查询并在结果中如实标注，可写明「白羊男 配 金牛女」精确查询"
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

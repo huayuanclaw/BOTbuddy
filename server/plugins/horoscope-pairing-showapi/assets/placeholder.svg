@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+  <rect width="480" height="300" fill="#f3f0e8"/>
+  <rect x="28" y="24" width="424" height="252" rx="12" fill="#fffdf8" stroke="#cfc4b1" stroke-width="2" stroke-dasharray="8 6"/>
+  <circle cx="196" cy="126" r="34" fill="none" stroke="#b9ac97" stroke-width="3"/>
+  <circle cx="284" cy="126" r="34" fill="none" stroke="#b9ac97" stroke-width="3"/>
+  <path d="M230 118 q10 -12 20 0 q10 -12 20 0 q0 16 -20 28 q-20 -12 -20 -28 z" fill="#d9cdb9"/>
+  <text x="240" y="222" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="20" fill="#7a6c58">暂无星座配对配图</text>
+  <text x="240" y="248" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="13" fill="#9a8b74">已使用随插件提供的占位图 · 配对结果以文字为主</text>
+</svg>

@@ -1,0 +1,288 @@
+/* =========================================================================
+   订阅中心 · 定时内容推送（.psh-*）
+   -------------------------------------------------------------------------
+   只作用于 pages/subscribe/SubscribePush.page.tsx，命名风格与 keyword.css 一致。
+   修的是版式塌陷，不动任何功能：
+     · 旧版用 .field（单行 flex、标签固定 64px、不换行）承载多行内容，
+       又把 6 个分组 .field 直接嵌进另一个 .field ⇒ 每列被压到 ~40px，
+       胶囊文字逐字竖排、说明被挤到卡片右侧裁掉、分组标签飘在中间。
+     · 旧版用 .grid 当两列表单用，但 global.css 的 .grid 是 <table> 皮肤，
+       实际并不分栏 ⇒ 版式/城市、名称/时刻全部变成超宽单行。
+   全部颜色走「纸语 Paper & Ink」变量，深/亮主题自动跟随，无硬编码色值。
+   ========================================================================= */
+
+.page-subscribe-push { display: block; max-width: 980px; padding-bottom: 32px; }
+.page-subscribe-push > h2 { margin: 0 0 8px; font-size: 21px; }
+.page-subscribe-push > .tabs { margin-top: 14px; }
+
+/* ── 页头说明：两段各自成行，不再被 flex 挤到右侧裁切 ── */
+.psh-hint { max-width: 100%; margin: 0 0 4px; font-size: 13px; line-height: 1.75; color: var(--warn-text); }
+.psh-hint-line { display: block; }
+.psh-hint-line + .psh-hint-line { margin-top: 2px; color: var(--text-2); }
+
+/* ── 反馈条 / 空态 / 加载 ── */
+.psh-msg {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.6;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-1); color: var(--text-2);
+  /* 页面很长（44 个模块 + 预览面板）：提示必须常驻可见，否则在底部点「创建推送」
+     失败时用户什么都看不到，表现为「按钮没反应」。 */
+  position: sticky; top: 8px; z-index: 6;
+  box-shadow: var(--shadow-sm);
+}
+.psh-msg.is-err { border-color: var(--err); background: var(--err-soft); color: var(--err-text); }
+.psh-msg.is-ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok-text); }
+.psh-msg.is-warn { border-color: var(--warn); background: var(--warn-soft); color: var(--warn-text); }
+/* 校验失败时把出问题的控件高亮 2.6 秒（配合 save() 的滚动/聚焦） */
+.input.is-field-err, select.input.is-field-err {
+  border-color: var(--err) !important;
+  box-shadow: 0 0 0 3px var(--err-soft);
+}
+.psh-msg-text { min-width: 0; word-break: break-word; }
+.psh-msg-close { flex-shrink: 0; }
+.psh-empty, .psh-loading {
+  padding: 18px; text-align: center; font-size: 13px; color: var(--text-3);
+  border: 1px dashed var(--border); border-radius: var(--radius); background: var(--bg-1);
+  margin-bottom: 12px;
+}
+
+/* ── 卡片头：标题 + 右侧工具，始终同一基线 ── */
+.psh-card { padding: 18px 20px 20px; }
+/* 点底部任务卡的「编辑」后滚回本卡：顶部留一点呼吸空间，编辑区标题不会被裁掉 */
+#psh-editor { scroll-margin-top: 12px; }
+.psh-card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.psh-card-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.psh-card-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.psh-card-sub { font-size: 12px; color: var(--text-3); }
+
+/* ── 分区标题：把长表单按「内容源 / 内容参数 / 排期与目标 / 提交」分层 ── */
+.psh-section { min-width: 0; }
+.psh-section-title {
+  display: flex; align-items: center; gap: 9px; margin: 20px 0 6px;
+  font-size: 12px; font-weight: 600; letter-spacing: .4px; color: var(--text-3);
+}
+.psh-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border-soft); }
+.psh-section-no { font-family: var(--font-mono); color: var(--accent); }
+
+/* ── 字段行：标签列固定、内容列 min-width:0，纵向堆叠多个内容块 ── */
+.psh-row {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr);
+  gap: 12px; align-items: start; padding: 8px 0;
+}
+.psh-row > label {
+  padding-top: 8px; font-size: 13px; color: var(--text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.psh-control { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.psh-control select, .psh-control textarea, .psh-control .input,
+.psh-control input:not([type]) {
+  width: 100%; margin: 0; box-sizing: border-box; min-width: 0;
+}
+.psh-control textarea { min-height: 96px; line-height: 1.7; }
+.psh-help { font-size: 11.5px; line-height: 1.7; color: var(--text-3); word-break: break-word; }
+.psh-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+.psh-inline { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.psh-inline .input { flex: 1; min-width: 0; }
+.psh-inline-sep { color: var(--text-3); flex-shrink: 0; }
+
+/* ── 胶囊：整词不换行、自动折行；未选中是中性态，选中才是强调态 ── */
+.psh-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.psh-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  flex: 0 0 auto; white-space: nowrap; min-height: 34px; padding: 7px 14px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--bg-2); color: var(--text-2);
+  font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.2;
+  cursor: pointer; transition: border-color .14s, background .14s, color .14s;
+}
+.psh-chip:hover { border-color: var(--accent); color: var(--accent); }
+.psh-chip.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.psh-chip.is-mini { min-height: 28px; padding: 5px 12px; font-size: 12px; }
+.psh-chip .ico-accent { margin-right: 0; color: inherit; }
+.psh-chip:hover .ico-accent { color: inherit; }
+
+/* ── 早报模块分组：一行一个分类，分类名与胶囊区不互相挤压 ── */
+.psh-mods {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  padding: 12px 14px; border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm); background: var(--bg-2);
+}
+.psh-mods-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.psh-mods-count { font-size: 12px; color: var(--text-2); }
+/* 在线插件超过单次真查上限（4）时把计数标黄，避免「勾了 5 个却只来 4 段」被当成故障 */
+.psh-mods-count.is-warn { color: var(--warn-text); font-weight: 600; }
+.psh-mods-ops { display: flex; gap: 8px; flex-wrap: wrap; }
+.psh-cat {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px; align-items: start; padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+.psh-cat-name { padding-top: 8px; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+
+/* ── 操作区：上分隔线 + 右对齐，主按钮有最小宽度 ── */
+.psh-actions {
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  flex-wrap: wrap; margin-top: 18px; padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+}
+.psh-actions .btn { min-width: 118px; }
+
+/* ── 状态标签 / 预览 / 任务卡 ── */
+.psh-tag {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--bg-2); color: var(--text-2);
+}
+.psh-tag.is-on { border-color: var(--ok); background: var(--ok-soft); color: var(--ok-text); }
+.psh-tag.is-off { background: var(--bg-2); color: var(--text-3); }
+.psh-tag .ico-accent { margin-right: 0; }
+.psh-pre { word-break: break-word; }
+.psh-task { padding: 14px 18px; }
+.psh-task-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.psh-task-name { font-size: 13.5px; font-weight: 600; color: var(--text); word-break: break-word; }
+.psh-task-meta { margin-top: 5px; font-size: 12px; line-height: 1.65; color: var(--text-3); word-break: break-word; }
+.psh-task-ops {
+  display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+  flex-wrap: wrap; margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+
+/* ── 👁 预览推送内容（对齐小程序 push 页的两层预览面板）──
+   示意态与真实态同形：徽标 / 缩略图 / 标题 / 逐条列表 / 正文 / 媒体行。
+   全部走纸语变量，不写死深色，亮/暗主题自动跟随。 */
+.psh-pv { margin-top: 14px; }
+/* 03 预览区已搬进主表单卡：标题与 01/02/04 同形（序号 + 小字 + 横线），
+   只保留折叠角标，不再自带独立卡片的底边框与内边距。 */
+.psh-pv-sec.psh-section { min-width: 0; margin-top: 0; }
+.psh-pv-sec .psh-pv-head {
+  margin: 20px 0 6px; padding-bottom: 0; border-bottom: 0; gap: 9px;
+  font-size: 12px; font-weight: 600; letter-spacing: .4px; color: var(--text-3);
+  cursor: pointer;
+}
+.psh-pv-sec .psh-pv-title {
+  font-size: 12px; font-weight: 600; letter-spacing: .4px; color: var(--text-3);
+}
+.psh-pv-sec .psh-pv-sec-sub {
+  font-size: 11.5px; font-weight: 400; letter-spacing: 0; color: var(--text-3);
+}
+.psh-pv-sec .psh-pv-caret { font-size: 13px; }
+.psh-pv-head {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border-soft); cursor: pointer;
+}
+.psh-pv-eye { display: inline-flex; flex: 0 0 auto; color: var(--accent); }
+.psh-pv-head-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.psh-pv-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.psh-pv-sub { font-size: 11.5px; line-height: 1.5; color: var(--text-3); }
+.psh-pv-caret { flex: 0 0 auto; font-size: 13px; color: var(--text-3); }
+.psh-pv-body { padding-top: 12px; min-width: 0; }
+.psh-pv-meta {
+  display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 10px;
+  font-size: 12.5px; line-height: 1.7; color: var(--text-2);
+}
+.psh-pv-meta-line { word-break: break-word; }
+.psh-pv-card {
+  min-width: 0; padding: 14px; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--bg-2);
+}
+.psh-pv-card.is-real { border-color: var(--ok); }
+.psh-pv-badge {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 4px 10px; margin-bottom: 10px; border: 1px dashed var(--border);
+  border-radius: 999px; background: var(--bg-1);
+  font-size: 11.5px; font-weight: 600; color: var(--text-2); word-break: break-word;
+}
+.psh-pv-badge.is-real { border: 1px solid var(--ok); color: var(--ok-text); }
+.psh-pv-thumbs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px; margin-bottom: 10px; min-width: 0;
+}
+.psh-pv-thumb, .psh-pv-cover-img {
+  display: block; width: 100%; object-fit: cover; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft); background: var(--bg-1);
+}
+.psh-pv-thumb { height: 108px; }
+.psh-pv-cover { position: relative; margin-bottom: 10px; min-width: 0; }
+.psh-pv-cover-img { max-height: 240px; }
+.psh-pv-dur, .psh-pv-overlay {
+  position: absolute; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm); font-weight: 600; color: var(--text);
+  background: var(--bg-1); border: 1px solid var(--border);
+}
+.psh-pv-dur { right: 8px; bottom: 8px; padding: 2px 7px; font-size: 11px; }
+.psh-pv-overlay { left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 44px; height: 44px; border-radius: 999px; font-size: 18px; }
+.psh-pv-ph {
+  display: flex; align-items: center; gap: 10px; min-height: 92px; margin-bottom: 10px;
+  padding: 12px; border: 1px dashed var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-1); color: var(--text-3); font-size: 12.5px; line-height: 1.6;
+}
+.psh-pv-ph-ico { font-size: 22px; flex: 0 0 auto; }
+.psh-pv-ph-txt { min-width: 0; word-break: break-word; }
+.psh-pv-line { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-bottom: 10px; }
+.psh-pv-card-title { font-size: 14.5px; font-weight: 600; color: var(--text); word-break: break-word; }
+.psh-pv-card-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.psh-pv-suber { font-size: 11.5px; color: var(--text-3); word-break: break-word; }
+.psh-pv-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; min-width: 0; }
+.psh-pv-list-row { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+.psh-pv-list-no { flex: 0 0 18px; font-family: var(--font-mono); color: var(--text-3); }
+.psh-pv-list-t { min-width: 0; word-break: break-word; }
+.psh-pv-text { position: relative; min-width: 0; }
+.psh-pv-text.is-fold { max-height: 148px; overflow: hidden; }
+.psh-pv-text .psh-pre { margin: 0; font-size: 12.5px; line-height: 1.75; white-space: pre-wrap; }
+.psh-pv-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; background: linear-gradient(to bottom, transparent, var(--bg-2)); }
+.psh-pv-more { margin: 6px 0 10px; font-size: 12px; }
+.psh-pv-media { margin-top: 8px; font-size: 12px; line-height: 1.7; color: var(--accent); word-break: break-word; }
+.psh-pv-note { margin-top: 6px; font-size: 11.5px; line-height: 1.7; color: var(--text-3); word-break: break-word; }
+.psh-pv-tip { margin-top: 10px; font-size: 11.5px; line-height: 1.7; color: var(--text-3); word-break: break-word; }
+.psh-pv-tip.is-warn { color: var(--warn-text); }
+.psh-pv-tip.is-err { color: var(--err-text); }
+.psh-pv-ops {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-soft);
+}
+.psh-pv-foot { margin-top: 10px; font-size: 11.5px; line-height: 1.75; color: var(--text-3); }
+
+/* QQ 里实际显示的 Markdown 图文卡片：头行 / 封面 / 粗体正文 / 时间行 / 描边按钮 */
+.psh-pv-qq { margin-top: 12px; min-width: 0; }
+.psh-pv-qq-cap { margin-bottom: 8px; font-size: 12px; color: var(--text-3); }
+.psh-pv-qq-box {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 14px; border: 1px solid var(--border-soft); border-radius: var(--radius, 10px);
+  background: var(--bg-1);
+}
+.psh-pv-qq-head { font-size: 13px; color: var(--text); word-break: break-word; }
+.psh-pv-qq-cover {
+  width: 100%; max-height: 230px; object-fit: cover;
+  border: 1px solid var(--border-soft); border-radius: var(--radius-sm, 6px);
+}
+.psh-pv-qq-title { font-size: 15px; font-weight: 700; line-height: 1.6; color: var(--text); word-break: break-word; }
+.psh-pv-qq-list { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.psh-pv-qq-li { font-size: 12.5px; line-height: 1.65; color: var(--text-2); word-break: break-word; }
+/* 卡片正文（每日早报的详细内容）：与真实下发同源，长文可滚动，不把预览撑爆 */
+.psh-pv-qq-detail {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  max-height: 168px; overflow: auto;
+  padding: 8px 9px; border-left: 2px solid var(--border-soft);
+  font-size: 12px; line-height: 1.65; color: var(--text-2); word-break: break-word;
+}
+.psh-pv-qq-meta { font-size: 11.5px; color: var(--text-3); }
+.psh-pv-qq-btn {
+  margin-top: 4px; padding: 8px 10px; text-align: center;
+  border: 1px solid var(--accent); border-radius: var(--radius-sm, 6px);
+  color: var(--accent); font-size: 13px; font-weight: 600;
+}
+.psh-pv-qq-note { margin-top: 8px; font-size: 11.5px; line-height: 1.7; color: var(--text-3); word-break: break-word; }
+
+/* 窄屏：全部退化成单列，绝不继续挤压成竖条 */
+@media (max-width: 760px) {
+  .psh-row, .psh-grid, .psh-cat { grid-template-columns: 1fr; gap: 4px; }
+  .psh-row > label { padding-top: 0; }
+  .psh-cat-name { padding-top: 0; }
+  .psh-actions, .psh-task-ops { justify-content: flex-start; }
+  .psh-pv-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

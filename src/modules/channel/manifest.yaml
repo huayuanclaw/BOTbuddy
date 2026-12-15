@@ -1,0 +1,43 @@
+id: channel
+name: 频道论坛管理
+version: 1.0.0
+author: builtin
+category: channel
+description: 发帖/精华/置顶/成员/身份组等频道与论坛操作
+builtin: true
+module: channel
+entry: commands.py
+dependencies: []
+conflicts: []
+provides:
+- 查频道
+- 发帖
+- 改帖
+- 删帖
+- 精华
+- 取消精华
+- 置顶
+- 取消置顶
+- 查帖
+- 评论
+- 搜内容
+- 搜帖
+- 点赞
+- 喜欢
+- 加频道
+- 退频道
+- 我的频道
+- 推送
+- 推精华
+- 推私信
+- 成员列表
+- 成员信息
+- 踢人
+- 创建身份组
+- 改身份组
+- 删身份组
+- 身份组列表
+- 改成员身份组
+config:
+  enabled: true
+auto_generated: false

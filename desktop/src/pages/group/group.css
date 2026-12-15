@@ -1,0 +1,340 @@
+/* =========================================================================
+   群管理 · 左侧分区导航 + 右侧单页（2026-11-14 重构）
+   -------------------------------------------------------------------------
+   按功能划分子页面：群列表 / 群详情 / 成员管理 / 群设置 / 消息收发 / 进退记录 / 欢迎词。
+   左侧固定导航，右侧完整展示对应内容，避免繁琐冗余。颜色走纸语变量。
+   ========================================================================= */
+.gmg-layout { margin: 12px 0 0; }
+.gmg-body { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 14px; align-items: start; }
+.gmg-side {
+  position: sticky; top: 12px; padding: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-1);
+}
+.gmg-nav { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.gmg-nav-item {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 9px 11px; border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-2); font: inherit; font-size: 13px;
+  cursor: pointer; text-align: left;
+}
+.gmg-nav-item:hover { background: var(--bg-hover); color: var(--text); }
+.gmg-nav-item.active {
+  border-color: var(--accent); background: var(--accent-soft);
+  color: var(--text); font-weight: 600;
+}
+.gmg-main { min-width: 0; }
+/* 同页多卡并列（成员管理 / 群设置 / 消息收发） */
+.gmg-split { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+.gmg-rows { display: flex; flex-direction: column; gap: 2px; }
+.gmg-rows .gmg-row { margin: 0; }
+
+/* =========================================================================
+   群管理 · 进退事件记录（对齐小程序 pages/group/group.wxml「📜 进退事件记录」区块）
+   -------------------------------------------------------------------------
+   🚨 命名空间 .gec-*：只作用于本页新增区块，不覆盖 global.css 与其它页面。
+   🚨 颜色全部走「纸语 Paper & Ink」变量，深/亮主题自动同步。
+   🚨 这里没有「假可用」按钮：平台未开放的 5 个 v2 接口只做清单说明，
+      不放点击后弹成功的占位控件。
+   ========================================================================= */
+
+.gec-cap {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+  padding: 9px 12px; margin: 0 0 12px;
+  border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm); background: var(--bg-1);
+  font-size: 12px; color: var(--text-2); line-height: 1.7;
+}
+.gec-cap b { color: var(--text); font-weight: 600; }
+.gec-cap .is-ok { color: var(--ok-text); }
+.gec-cap .is-warn { color: var(--warn-text); }
+.gec-cap .is-err { color: var(--err-text); }
+
+.gec-card {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-1); padding: 14px; margin-bottom: 12px;
+}
+.gec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.gec-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text); }
+.gec-head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.gec-hint {
+  padding: 9px 12px; margin-bottom: 10px; font-size: 12px; line-height: 1.7;
+  border: 1px solid var(--warn); border-left: 3px solid var(--warn);
+  border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text);
+}
+.gec-note {
+  padding: 9px 12px; margin-bottom: 10px; font-size: 12px; line-height: 1.7;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-2); color: var(--text-2);
+}
+
+.gec-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.gec-filters-label { font-size: 12px; color: var(--text-3); margin-right: 2px; }
+.gec-chip {
+  border: 1px solid var(--border); background: var(--bg-2); color: var(--text-2);
+  border-radius: var(--radius-sm); padding: 5px 11px; font: inherit; font-size: 12px; cursor: pointer;
+}
+.gec-chip:hover { background: var(--bg-hover); }
+.gec-chip.active {
+  border-color: var(--accent); background: var(--accent-soft);
+  color: var(--text); font-weight: 600;
+}
+.gec-stat { margin-left: auto; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+
+.gec-member {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-2); padding: 10px 12px; margin: 4px 0 12px;
+}
+.gec-member-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text);
+}
+.gec-member-head span { font-size: 12px; font-weight: 400; color: var(--text-3); }
+.gec-member-body { margin-top: 10px; font-size: 12px; color: var(--text-2); line-height: 1.8; }
+.gec-api-list { margin: 8px 0 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 11.5px; }
+.gec-api-list li { padding: 3px 0; color: var(--text-2); word-break: break-all; }
+.gec-api-list b { color: var(--text-3); font-weight: 400; }
+
+.gec-list { display: flex; flex-direction: column; gap: 8px; }
+.gec-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 12px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--bg-2);
+}
+.gec-row-main { flex: 1; min-width: 0; }
+.gec-row-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gec-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-soft); }
+.gec-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-1);
+  font-size: 11px; color: var(--text-2); white-space: nowrap;
+}
+.gec-badge.t-ADD, .gec-badge.t-BOT_ADD { color: var(--ok-text); background: var(--ok-soft); border-color: var(--ok); }
+.gec-badge.t-REMOVE, .gec-badge.t-BOT_DEL { color: var(--err-text); background: var(--err-soft); border-color: var(--err); }
+.gec-badge.t-MSG_SEND { color: var(--info-text); background: var(--info-soft); border-color: var(--info); }
+.gec-badge.t-MSG_ON, .gec-badge.t-MSG_OFF { color: var(--warn-text); background: var(--warn-soft); border-color: var(--warn); }
+.gec-gname { font-size: 13px; font-weight: 600; color: var(--text); }
+.gec-mname { font-size: 12px; color: var(--text-2); }
+.gec-tag { font-size: 11px; color: var(--text-3); }
+.gec-time { font-size: 11px; color: var(--text-3); white-space: nowrap; font-family: var(--font-mono); }
+.gec-detail { margin-top: 5px; font-size: 12px; color: var(--text-2); line-height: 1.7; word-break: break-all; }
+.gec-content {
+  margin-top: 5px; padding: 6px 9px; border-left: 2px solid var(--accent);
+  background: var(--bg-1); font-size: 12px; color: var(--text); line-height: 1.7;
+  word-break: break-all; white-space: pre-wrap;
+}
+
+.gec-empty { padding: 16px; font-size: 12px; color: var(--text-2); line-height: 1.9; }
+.gec-empty ol { margin: 6px 0 10px; padding-left: 20px; }
+.gec-empty li { margin: 3px 0; }
+.gec-diagnose {
+  margin-top: 8px; padding: 8px 10px; border: 1px dashed var(--border);
+  border-radius: var(--radius-sm); font-size: 12px; color: var(--text-3); line-height: 1.8;
+}
+
+.gec-cap-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--text-2); }
+.gec-cap-row code { font-family: var(--font-mono); color: var(--text-3); }
+
+/* =========================================================================
+   群管理 · 3×3 能力宫格（对齐小程序 group.wxml 的 9 磁贴 + 整宽「群工具」）
+   -------------------------------------------------------------------------
+   🚨 命名空间 .gmg-*：只作用于本页，不覆盖 global.css 与其它页面。
+   🚨 颜色全部走纸语变量；图标一律 <Ico> 线性，不引入彩色 emoji。
+   🚨 这里替换原「7 页签同排等宽」：宫格 3 列，9 % 3 === 0 无半行孤钮。
+   ========================================================================= */
+.page-group > .tabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px; margin: 12px 0 10px; padding: 0;
+  border-bottom: 0; overflow: visible; flex-wrap: wrap;
+}
+.page-group > .tabs > .tab.gmg-tile {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: 5px; min-width: 0; padding: 11px 13px; white-space: normal;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-1); color: var(--text); text-align: left;
+}
+.page-group > .tabs > .tab.gmg-tile:hover { background: var(--bg-hover); }
+.page-group > .tabs > .tab.gmg-tile.active,
+.page-group > .tabs > .tab.gmg-tile.on {
+  border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600;
+}
+.gmg-tile-txt { font-size: 13px; font-weight: 600; line-height: 1.4; }
+.gmg-tile-state {
+  font-size: 11px; line-height: 1.4; padding: 1px 7px;
+  border-radius: 999px; border: 1px solid var(--border); color: var(--text-3);
+}
+.gmg-tile-state.s-local { color: var(--ok-text); background: var(--ok-soft); border-color: var(--ok); }
+.gmg-tile-state.s-credential { color: var(--warn-text); background: var(--warn-soft); border-color: var(--warn); }
+.gmg-tile-state.s-locked { color: var(--err-text); background: var(--err-soft); border-color: var(--err); }
+.gmg-tile-state.s-missing { color: var(--text-3); background: var(--bg-2); }
+
+.page-group > .gmg-wide {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; margin: 0 0 12px; padding: 9px 12px;
+  border: 1px solid var(--accent); border-radius: var(--radius-sm);
+  background: var(--accent-soft); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.page-group > .gmg-wide:hover { background: var(--bg-hover); }
+
+.gmg-note {
+  margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--warn);
+  border-left: 3px solid var(--warn); border-radius: var(--radius-sm);
+  background: var(--warn-soft); color: var(--warn-text);
+}
+.gmg-note-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.gmg-note-head .link { color: var(--warn-text); }
+.gmg-note-body { margin-top: 8px; font-size: 12px; line-height: 1.8; color: var(--text-2); }
+.gmg-api-list { margin: 8px 0 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 11.5px; }
+.gmg-api-list li { padding: 3px 0; color: var(--text-2); word-break: break-all; }
+
+.gmg-target {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px;
+  font-size: 12px; color: var(--text-2);
+}
+.gmg-target b { color: var(--text); }
+.gmg-target-sep { color: var(--text-3); }
+
+.gmg-listhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.gmg-listtitle { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--text); }
+.gmg-listact { display: flex; gap: 8px; flex-wrap: wrap; }
+.gmg-count {
+  display: inline-block; min-width: 20px; padding: 1px 7px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--text); font-size: 12px; text-align: center;
+}
+.gmg-tip { margin-bottom: 10px; font-size: 12px; line-height: 1.8; color: var(--text-2); }
+.gmg-foot { margin-top: 10px; font-size: 12px; line-height: 1.8; color: var(--text-2); }
+
+.gmg-gname { font-weight: 600; color: var(--text); }
+.gmg-oid { display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: 11px; color: var(--text-3); font-family: var(--font-mono); word-break: break-all; }
+.gmg-oid .link { font-size: 11px; padding: 0; font-family: var(--font-sans); }
+.gmg-flag { display: inline-block; margin-right: 5px; font-size: 11px; color: var(--text-3); }
+.gmg-flag.on { color: var(--ok-text); font-weight: 600; }
+.page-group .grid tr[data-id] { cursor: pointer; }
+.page-group .grid tr[data-id]:hover { background: var(--bg-hover); }
+.page-group .grid tr.row-sel { background: var(--accent-soft); }
+
+/* 群信息 / 机器人状态双卡（对齐小程序 group.wxml 的两张 info 卡） */
+.gmg-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.gmg-card {
+  min-width: 0; padding: 12px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--bg-2);
+}
+.gmg-card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+.gmg-row {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px;
+  align-items: start; padding: 4px 0; font-size: 12px; line-height: 1.6;
+}
+.gmg-row > span { color: var(--text-3); }
+.gmg-row b { color: var(--text); font-weight: 600; word-break: break-all; }
+.gmg-row b.gmg-na { color: var(--text-3); font-weight: 400; }
+.gmg-oid-inline { min-width: 0; color: var(--text-2); font-family: var(--font-mono); font-size: 11px; word-break: break-all; }
+.gmg-oid-inline .link { font-size: 11px; padding: 0 4px; }
+.gmg-ev { margin-top: 8px; font-size: 11.5px; line-height: 1.8; color: var(--text-2); }
+.gmg-locked { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border); }
+.gmg-locked-head { font-size: 11.5px; color: var(--warn-text); margin-bottom: 4px; }
+.gmg-hint {
+  margin-top: 8px; padding: 7px 9px; border-radius: var(--radius-sm);
+  background: var(--bg-1); color: var(--text-2); font-size: 11.5px; line-height: 1.7;
+}
+.gmg-locked .gmg-hint { margin-top: 4px; }
+.gmg-empty { padding: 14px 0; font-size: 12.5px; line-height: 1.9; color: var(--text-2); }
+.gmg-empty-act { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.gmg-edit { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
+
+/* 官方 OpenAPI 群基本信息获取区（与本地真值卡视觉分离，避免真值/推测混淆） */
+.gmg-official { margin-top: 14px; padding: 11px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-1); }
+.gmg-official-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: var(--text); }
+.gmg-official-api { font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--text-3); }
+.gmg-official-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 9px; }
+.gmg-official-form > input { flex: 1 1 260px; min-width: 0; }
+.gmg-official-body { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.gmg-official-state { font-size: 11.5px; color: var(--text-2); margin-bottom: 6px; }
+.gmg-official-denied { color: var(--warn-text); font-weight: 600; }
+.gmg-official-row {
+  display: grid; grid-template-columns: 96px 150px minmax(0, 1fr); gap: 8px;
+  align-items: start; padding: 4px 0; font-size: 12px; line-height: 1.6;
+}
+.gmg-official-row > span { color: var(--text-3); }
+.gmg-official-row > code { color: var(--text-3); font-family: var(--font-mono); font-size: 11px; word-break: break-all; }
+.gmg-official-row > b { color: var(--text); font-weight: 600; word-break: break-all; }
+.gmg-official-row > b.gmg-official-na { color: var(--text-3); font-weight: 400; }
+/* 群列表行内的官方资料摘要（附加字段，不覆盖既有群名/人数） */
+.gmg-official-inline { font-size: 11px; color: var(--text-2); margin-top: 3px; word-break: break-all; }
+.gmg-official-inline.na { color: var(--text-3); }
+/* 群列表行内：机器人入群事件真值（GROUP_ADD_ROBOT 的官方时间戳/邀请人尾号） */
+.gmg-join-inline { font-size: 11px; color: var(--text-3); margin-top: 2px; word-break: break-all; }
+/* 选中群待审批角标（官方 join_request_list，失败时不渲染） */
+.gmg-join-badge { display: inline-block; margin-left: 5px; font-size: 11px; color: var(--warn-text, #a15c00); background: var(--warn-bg, #fff3e0); border-radius: 8px; padding: 1px 6px; }
+@media (max-width: 860px) {
+  .page-group > .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gmg-cards { grid-template-columns: 1fr; }
+  .gmg-official-row { grid-template-columns: 88px minmax(0, 1fr); }
+  .gmg-official-row > code { display: none; }
+}
+@media (max-width: 760px) {
+  /* 手机端「操作目标群」侧栏 + 内容区两列 → 单列，避免右侧说明被压成竖排 */
+  .gmg-body { grid-template-columns: 1fr; gap: 10px; }
+  .gmg-side { position: static; }
+  .gmg-nav { flex-direction: row; flex-wrap: wrap; }
+  .gmg-nav-item { width: auto; flex: 1 1 auto; white-space: nowrap; }
+  /* 同页多卡并列在窄屏拆单列 */
+  .gmg-split { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .page-group > .tabs { grid-template-columns: 1fr; }
+  .gmg-row { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* =========================================================================
+   发消息表单（.gsm-*）
+   -------------------------------------------------------------------------
+   旧写法把「事件 msg_id（留空＝主动消息，每日限 4 条）」整句塞进
+   global.css 的 .field label（固定 64px 且不换行控制）⇒ 逐字竖排成 6~7 行；
+   同时裸 <input> / 裸 <button> 吃不到纸语皮肤，白框 + 灰色小方块在米色卡片里
+   非常突兀。这里统一成「短标签 + 独立说明行 + 规整网格 + 主按钮」。
+   ========================================================================= */
+.gsm-card { max-width: 760px; }
+.gsm-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+.gsm-form { display: flex; flex-direction: column; gap: 12px; margin: 16px 0 4px; }
+.gsm-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: start; }
+.gsm-row > label {
+  padding-top: 9px; font-size: 12.5px; line-height: 1.5;
+  color: var(--text-3); white-space: nowrap;
+}
+.gsm-control { min-width: 0; }
+.gsm-row select, .gsm-row textarea, .gsm-control .input {
+  width: 100%; margin: 0; box-sizing: border-box;
+}
+.gsm-row textarea { min-height: 96px; line-height: 1.7; }
+.gsm-help { margin-top: 7px; font-size: 11.5px; line-height: 1.7; color: var(--text-3); }
+.gsm-actions {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-soft);
+}
+.gsm-actions .btn { min-width: 118px; }
+.gsm-actions-hint { font-size: 11.5px; line-height: 1.6; color: var(--text-3); }
+.gsm-result {
+  margin-top: 12px; padding: 9px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--bg-2);
+  font-size: 12px; line-height: 1.7; word-break: break-all; color: var(--text-2);
+}
+.gsm-result.is-ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok-text); }
+.gsm-result.is-err { border-color: var(--err); background: var(--err-soft); color: var(--err-text); }
+/* 窄窗口退化成「标签在上、控件在下」，绝不回到逐字竖排 */
+@media (max-width: 760px) {
+  .gsm-row { grid-template-columns: 1fr; gap: 5px; }
+  .gsm-row > label { padding-top: 0; }
+  .gsm-actions { align-items: flex-start; flex-direction: column; gap: 8px; }
+}
+
+/* =========================================================================
+   2026-12-09 QQ 式：群管理分区导航收成一行（与频道页同一范式）
+   —— 7 个分区不再占 188px 竖栏，横向一行排开，内容区更宽；
+      「操作目标群」提示条保留在最上方，选中群后仍可复制 OpenID。
+   ========================================================================= */
+.gmg-body { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.gmg-side { position: static; padding: 8px 10px; }
+.gmg-target { margin: 0 0 8px; }
+.gmg-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.gmg-nav-item { width: auto; padding: 7px 13px; white-space: nowrap; }

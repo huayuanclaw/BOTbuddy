@@ -1,0 +1,916 @@
+/* =========================================================================
+   QQ 式外壳：左侧图标栏 + 底部账户菜单 + 会话双栏
+   —— 只新增类名（qq-*），不覆盖任何既有页面样式，保证 20 个页面零回归。
+   颜色全部走 global.css 的语义变量（--bg / --bg-1 / --bg-2 / --accent…），
+   因此明暗模式与 5 种视觉风格自动跟随，不硬编码 QQ 蓝。
+   ========================================================================= */
+
+/* ── 外壳 ── */
+.app-shell.qq-shell { display: flex; }
+
+/* ── 自绘标题栏（frameless 主窗口：品牌 + 中文菜单同一行 + 窗口按钮）──
+   以前「BOTbuddy」和「文件 编辑 视图 窗口 帮助」是系统标题栏 + 原生菜单栏各占一行；
+   改成 frame:false 后这一条全由渲染层画，菜单点开仍弹主进程的**同一份**原生子菜单。 */
+.qq-titlebar {
+  flex-shrink: 0; height: 40px;
+  display: flex; align-items: center; gap: 4px; padding-left: 10px;
+  background: var(--bg-1);
+  /* 上沿一条边框（frameless 窗口与桌面之间要有明确分界，用户明确要求） */
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;   /* 只有空白处可拖，按钮一律 no-drag，否则点不动 */
+  user-select: none;
+  /* 天气跳窗要从标题栏往下弹出：标题栏必须自成层，否则会被后面的内容区盖住 */
+  position: relative; z-index: 45;
+}
+.qq-tb-brand { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 2px; flex-shrink: 0; }
+.qq-tb-logo { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; display: block; }
+.qq-tb-name { font-size: 12.5px; font-weight: 700; color: var(--text); letter-spacing: .3px; }
+.qq-tb-menus { display: flex; align-items: center; gap: 1px; min-width: 0; -webkit-app-region: no-drag; }
+.qq-tb-menu {
+  /* 图标按钮：30×26 方形，与右侧模式键/窗口键同一视觉密度
+     （2026-12-12 用户口径「文字改为图标」，文字退到 title/aria-label） */
+  width: 30px; height: 26px; padding: 0; border: none; border-radius: 6px; background: transparent;
+  color: var(--text-2); font-size: 12.5px; font-family: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background .12s, color .12s;
+}
+.qq-tb-menu:hover, .qq-tb-menu:focus-visible { background: var(--bg-hover); color: var(--text); outline: none; }
+/* 界面风格（T 恤）：夹在「菜单」与「右侧工具区」之间 —— 两处都是 margin-left:auto，
+   空白对半分，按钮就落在视觉中间；窗口拉宽也不会贴到菜单上。
+   用户口径（2026-12-12）：「中间空白处增加界面风格按钮，采用 T 恤图标，点击跳转界面风格」。 */
+.qq-tb-style {
+  margin-left: auto; margin-right: 2px;
+  width: 30px; height: 26px; border: none; border-radius: 7px;
+  background: transparent; color: var(--text-2); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  -webkit-app-region: no-drag;
+  transition: background .12s, color .12s;
+}
+.qq-tb-style:hover, .qq-tb-style:focus-visible { background: var(--bg-hover); color: var(--accent); outline: none; }
+.qq-tb-acts { margin-left: auto; display: flex; align-items: center; height: 100%; flex-shrink: 0; -webkit-app-region: no-drag; }
+.qq-tb-mode {
+  width: 32px; height: 26px; margin-right: 6px; border: none; border-radius: 7px;
+  background: transparent; color: var(--text-2); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background .12s, color .12s;
+}
+.qq-tb-mode:hover { background: var(--bg-hover); color: var(--accent); }
+.qq-tb-mode[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.qq-tb-sep { width: 1px; height: 18px; background: var(--border); margin: 0 6px 0 2px; }
+
+/* ── 标题栏天气跳窗（2026-12-12 用户要求）──
+   按钮只放「图标 + 温度数字」，详情 / 来源 / 穿衣建议全在跳窗里，标题栏不被长文案撑开。
+   颜色走语义变量 ⇒ 12 种视觉风格与明暗自动跟随；高德没配好时如实显示免 Key 源与原因。 */
+.qq-tb-wx-wrap { position: relative; display: inline-flex; align-items: center; margin-right: 4px; -webkit-app-region: no-drag; }
+.qq-tb-wx {
+  height: 26px; padding: 0 8px; border: none; border-radius: 7px; background: transparent;
+  color: var(--text-2); font-family: inherit; font-size: 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: background .12s, color .12s;
+}
+.qq-tb-wx:hover, .qq-tb-wx.on { background: var(--bg-hover); color: var(--accent); }
+.qq-tb-wx.err { color: var(--text-3); }
+.qq-tb-wx-t { font-variant-numeric: tabular-nums; letter-spacing: .2px; }
+.qq-wx-mask { position: fixed; inset: 0; z-index: 80; background: transparent; }
+.qq-wx-pop {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 90; width: 246px;
+  background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 12px 14px; color: var(--text);
+  animation: qq-pop-in .12s ease-out; -webkit-app-region: no-drag;
+}
+.qq-wx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.qq-wx-head b { font-size: 13px; letter-spacing: .2px; }
+.qq-wx-refresh {
+  display: inline-flex; align-items: center; gap: 4px; border: none; border-radius: 6px;
+  background: transparent; color: var(--text-3); font-family: inherit; font-size: 11.5px;
+  padding: 2px 5px; cursor: pointer;
+}
+.qq-wx-refresh:hover:not(:disabled) { background: var(--bg-hover); color: var(--accent); }
+.qq-wx-refresh:disabled { opacity: .6; cursor: default; }
+.qq-wx-main { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 6px; }
+.qq-wx-ico { font-size: 24px; line-height: 1; }
+.qq-wx-temp { font-size: 25px; font-weight: 700; letter-spacing: .4px; font-variant-numeric: tabular-nums; }
+.qq-wx-text { font-size: 12.5px; color: var(--text-2); }
+.qq-wx-rows { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--text-3); }
+.qq-wx-rows b { color: var(--text); font-weight: 600; margin-left: 4px; }
+.qq-wx-sug { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: var(--bg-2); color: var(--text-2); font-size: 11.5px; line-height: 1.5; }
+.qq-wx-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-soft);
+  font-size: 11px; color: var(--text-3);
+}
+.qq-wx-note { margin-top: 6px; font-size: 11px; color: var(--text-3); line-height: 1.5; }
+.qq-wx-tip { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 12px; color: var(--text-2); }
+.qq-wx-tip.err { color: var(--err-text); }.qq-winbtn {
+  width: 44px; height: 38px; border: none; background: transparent; color: var(--text-2);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.qq-winbtn:hover { background: var(--bg-hover); color: var(--text); }
+.qq-winbtn.close:hover { background: #e81123; color: #fff; }
+
+/* ── 左侧图标栏（QQ 主面板左侧那条）── */
+.qq-rail {
+  width: 64px; flex-shrink: 0; height: 100%;
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--bg-2); border-right: 1px solid var(--border);
+  position: relative; z-index: 30; padding: 10px 0 8px;
+}
+/* 顶部账户入口已移除（与底部个人中心重复），主导航直接顶到栏顶，留一点呼吸位 */
+.qq-rail-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 6px; scrollbar-width: none; }
+.qq-rail-nav::-webkit-scrollbar { width: 0; }
+.qq-rail-item {
+  position: relative; width: 42px; height: 42px; border: none; border-radius: 11px;
+  background: transparent; color: var(--text-3); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .14s, color .14s;
+}
+.qq-rail-item:hover { background: var(--bg-hover); color: var(--text); }
+.qq-rail-item.active { background: var(--accent-soft); color: var(--accent); }
+.qq-rail-item.active::before {
+  content: ''; position: absolute; left: -11px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 18px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.qq-rail-item .qq-dot {
+  position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--err); box-shadow: 0 0 0 2px var(--bg-2);
+}
+.qq-rail-sep { width: 26px; height: 1px; background: var(--border); margin: 6px 0; flex-shrink: 0; }
+
+.qq-rail-foot { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 6px; border-top: 1px solid var(--border-soft); width: 100%; }
+.qq-rail-foot .qq-rail-item { width: 40px; height: 38px; }
+
+/* ── 弹出面板（更多功能 / 账户菜单）── */
+.qq-pop {
+  position: absolute; left: 62px; z-index: 60;
+  width: 244px; max-height: calc(100vh - 32px); overflow: auto;
+  background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 8px;
+  animation: qq-pop-in .12s ease-out;
+}
+.qq-pop.all { bottom: 12px; }
+.qq-pop.account { bottom: 12px; width: 232px; }
+@keyframes qq-pop-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+
+.qq-pop-title { font-size: 11px; letter-spacing: 1.5px; color: var(--text-3); padding: 8px 10px 6px; font-weight: 700; }
+.qq-pop-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 0 4px 8px; }
+.qq-pop-grid .qq-pop-cell {
+  border: none; background: transparent; color: var(--text-2); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 8px 2px 6px; border-radius: 9px; font-size: 11px; line-height: 1.1;
+}
+.qq-pop-grid .qq-pop-cell:hover { background: var(--bg-hover); color: var(--text); }
+.qq-pop-grid .qq-pop-cell span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.qq-pop-item {
+  width: 100%; border: none; background: transparent; color: var(--text);
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px;
+  cursor: pointer; font-size: 13px; text-align: left; font-family: inherit;
+}
+.qq-pop-item:hover { background: var(--bg-hover); }
+.qq-pop-item .qq-pop-ico { color: var(--text-3); display: inline-flex; flex-shrink: 0; }
+.qq-pop-item:hover .qq-pop-ico { color: var(--accent); }
+.qq-pop-item .qq-pop-label { flex: 1; }
+.qq-pop-item .qq-pop-hint { font-size: 11px; color: var(--text-3); }
+.qq-pop-item.danger { color: var(--err-text); }
+.qq-pop-item.danger:hover { background: var(--err-soft); }
+.qq-pop-sep { height: 1px; background: var(--border-soft); margin: 6px 4px; }
+/* 点击空白关闭弹层：透明遮罩压在所有内容之上、弹层之下 */
+.qq-pop-mask { position: fixed; inset: 0; z-index: 55; background: transparent; }
+
+/* ── 全幅页面容器（会话页专用：去掉 .content 的内边距与最大宽度）── */
+.content.content-full { padding: 0; max-width: none; overflow: hidden; display: flex; }
+/* 登录/注册：无图标栏时撑满整屏，保持页面自己的居中布局 */
+.content.content-bare { max-width: none; }
+
+/* ════════════════ 会话页（QQ 消息面板）════════════════ */
+.qq-chat { display: flex; flex: 1 1 auto; min-width: 0; height: 100%; background: var(--bg); }
+
+/* 左：列表栏 */
+.qq-list {
+  width: 300px; flex-shrink: 0; height: 100%;
+  display: flex; flex-direction: column;
+  background: var(--bg-1); border-right: 1px solid var(--border);
+  position: relative;   /* 资料卡弹层锚点 */
+}
+.qq-list-head { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; }
+.qq-search {
+  flex: 1; display: flex; align-items: center; gap: 6px;
+  background: var(--bg-2); border: 1px solid transparent; border-radius: 8px; padding: 6px 9px;
+  color: var(--text-3);
+}
+.qq-search:focus-within { border-color: var(--accent); background: var(--bg-1); }
+.qq-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text); font-size: 13px; font-family: inherit; }
+.qq-search input::placeholder { color: var(--text-3); }
+
+.qq-iconbtn {
+  width: 30px; height: 30px; flex-shrink: 0; border: 1px solid transparent; border-radius: 8px;
+  background: var(--bg-2); color: var(--text-2); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.qq-iconbtn:hover { background: var(--bg-hover); color: var(--accent); border-color: var(--border); }
+.qq-iconbtn.active { background: var(--accent-soft); color: var(--accent); }
+
+/* 好友 / 群聊 分段（截图里的白色滑块）*/
+.qq-seg { flex-shrink: 0; display: flex; gap: 2px; margin: 0 12px 8px; padding: 3px; background: var(--bg-2); border-radius: 9px; }
+.qq-seg button {
+  flex: 1; border: none; background: transparent; color: var(--text-2);
+  padding: 6px 0; border-radius: 7px; font-size: 13px; cursor: pointer; font-family: inherit;
+  transition: background .14s, color .14s;
+}
+.qq-seg button.active { background: var(--bg-1); color: var(--accent); font-weight: 600; box-shadow: var(--shadow-sm); }
+.qq-seg button:hover:not(.active) { color: var(--text); }
+
+.qq-list-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px 10px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.qq-list-scroll::-webkit-scrollbar { width: 6px; }
+.qq-list-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.qq-group { margin-bottom: 2px; }
+.qq-group-head {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 7px;
+  color: var(--text-2); font-size: 12.5px; cursor: pointer; user-select: none;
+}
+.qq-group-head:hover { background: var(--bg-hover); color: var(--text); }
+.qq-group-head .qq-caret { display: inline-flex; transition: transform .14s; color: var(--text-3); }
+.qq-group-head.collapsed .qq-caret { transform: rotate(-90deg); }
+.qq-group-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qq-group-count { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.qq-group-more { border: none; background: transparent; color: var(--text-3); cursor: pointer; padding: 0 2px; display: inline-flex; opacity: 0; }
+.qq-group-head:hover .qq-group-more { opacity: 1; }
+.qq-group-more:hover { color: var(--accent); }
+
+/* 联系人 / 群 行 */
+.qq-peer {
+  display: flex; align-items: center; gap: 10px; padding: 6px 9px; border-radius: 8px;
+  cursor: pointer; position: relative; border: none; background: transparent; width: 100%;
+  text-align: left; font-family: inherit; color: var(--text);
+}
+.qq-peer:hover { background: var(--bg-hover); }
+.qq-peer.active { background: var(--accent-soft); }
+.qq-peer.active .qq-peer-name { color: var(--accent); }
+.qq-peer-av {
+  width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-2); color: var(--text-2); font-size: 13px; font-weight: 700;
+}
+.qq-peer-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qq-peer-main { flex: 1; min-width: 0; }
+/* 会话列表行：只显示头像 + 昵称（+ 时间/未读），不显示对话预览
+   （用户口径 2026-12-12：「不需要在列表中显示对话内容，这样显得软件太乱」）。
+   单行对齐要居中（原来按 baseline 对齐是给两行文本用的）。 */
+.qq-peer-top { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+.qq-peer-name { flex: 1; font-size: 13.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qq-peer-time { font-size: 11px; color: var(--text-3); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.qq-peer-preview { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.qq-peer-badge {
+  min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--err); color: #fff;
+  font-size: 11px; line-height: 17px; text-align: center; font-weight: 700; flex-shrink: 0;
+}
+.qq-empty { padding: 26px 14px; text-align: center; color: var(--text-3); font-size: 12.5px; line-height: 1.7; }
+
+/* 分组内联编辑 / 右键菜单 */
+.qq-inline-edit { display: flex; gap: 6px; padding: 6px 8px; }
+.qq-inline-edit input {
+  flex: 1; min-width: 0; border: 1px solid var(--accent); background: var(--bg-1); color: var(--text);
+  border-radius: 7px; padding: 5px 8px; font-size: 12.5px; outline: none; font-family: inherit;
+}
+.qq-inline-edit button { border: none; border-radius: 7px; padding: 0 9px; font-size: 12px; cursor: pointer; font-family: inherit; }
+.qq-inline-edit .ok { background: var(--accent); color: #fff8f1; }
+.qq-inline-edit .cancel { background: var(--bg-2); color: var(--text-2); }
+
+.qq-menu {
+  position: absolute; z-index: 40; min-width: 148px; padding: 5px;
+  background: var(--bg-1); border: 1px solid var(--border); border-radius: 9px; box-shadow: var(--shadow);
+}
+.qq-menu button {
+  display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: transparent;
+  color: var(--text); padding: 7px 9px; border-radius: 6px; font-size: 12.5px; cursor: pointer;
+  text-align: left; font-family: inherit;
+}
+.qq-menu button:hover { background: var(--bg-hover); }
+.qq-menu button.cur { color: var(--accent); font-weight: 600; }
+.qq-menu-sep { height: 1px; background: var(--border-soft); margin: 4px 2px; }
+
+/* 右：会话区 */
+.qq-conv { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; height: 100%; background: var(--bg); }
+.qq-conv-head {
+  flex-shrink: 0; height: 58px; display: flex; align-items: center; gap: 10px;
+  padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg-1);
+}
+.qq-conv-title { min-width: 0; flex: 1; }
+.qq-conv-title b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qq-conv-title span { display: block; font-size: 11.5px; color: var(--text-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qq-conv-acts { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+.qq-msgs { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 18px 8px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.qq-msgs::-webkit-scrollbar { width: 8px; }
+.qq-msgs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.qq-day { text-align: center; font-size: 11px; color: var(--text-3); margin: 10px 0; }
+
+.qq-msg { display: flex; gap: 9px; margin-bottom: 12px; align-items: flex-start; }
+.qq-msg.out { flex-direction: row-reverse; }
+.qq-msg-av {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-2); color: var(--text-2); font-size: 12px; font-weight: 700;
+}
+.qq-msg-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qq-msg-body { max-width: min(62%, 560px); min-width: 0; }
+.qq-msg-name { font-size: 11.5px; color: var(--text-3); margin-bottom: 3px; }
+.qq-msg.out .qq-msg-name { text-align: right; }
+.qq-bubble {
+  padding: 8px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.55;
+  background: var(--bg-1); border: 1px solid var(--border-soft); color: var(--text);
+  white-space: pre-wrap; word-break: break-word;
+}
+.qq-msg.out .qq-bubble { background: var(--accent); border-color: transparent; color: #fff8f1; }
+.qq-bubble .qq-bubble-img { max-width: 220px; max-height: 200px; border-radius: 7px; display: block; margin-top: 5px; }
+.qq-msg-meta { font-size: 10.5px; color: var(--text-3); margin-top: 3px; }
+.qq-msg.out .qq-msg-meta { text-align: right; }
+
+/* 输入区 */
+.qq-composer { flex-shrink: 0; border-top: 1px solid var(--border); background: var(--bg-1); padding: 8px 12px 10px; }
+.qq-toolbar { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
+.qq-tool {
+  width: 30px; height: 30px; border: none; border-radius: 7px; background: transparent;
+  color: var(--text-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.qq-tool:hover { background: var(--bg-hover); color: var(--accent); }
+.qq-tool:disabled { opacity: .38; cursor: not-allowed; }
+.qq-tool-spacer { flex: 1; }
+.qq-tool-hint { font-size: 11px; color: var(--text-3); padding-right: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.qq-composer-row { display: flex; align-items: flex-end; gap: 10px; }
+.qq-input {
+  flex: 1; min-width: 0; resize: none; border: 1px solid var(--border); background: var(--bg);
+  color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 13.5px; line-height: 1.55;
+  font-family: inherit; outline: none; max-height: 132px; min-height: 38px;
+}
+.qq-input:focus { border-color: var(--accent); }
+.qq-send {
+  flex-shrink: 0; border: none; border-radius: 9px; background: var(--accent); color: #fff8f1;
+  padding: 0 18px; height: 38px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.qq-send:disabled { opacity: .5; cursor: not-allowed; }
+
+.qq-chip {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 4px 9px;
+  background: var(--accent-soft); color: var(--text); border-radius: 7px; font-size: 12px;
+}
+.qq-chip button { border: none; background: transparent; color: var(--text-2); cursor: pointer; padding: 0; display: inline-flex; }
+.qq-chip button:hover { color: var(--err); }
+
+.qq-passive { margin: 0 0 6px; font-size: 11.5px; color: var(--ok-text); }
+.qq-warnline { margin: 0 0 6px; font-size: 11.5px; color: var(--warn-text); }
+.qq-errline { margin: 0 0 6px; font-size: 11.5px; color: var(--err-text); }
+/* 错误行内的就地动作（如「改发主动消息」）：不换行、不与正文抢视觉重量 */
+.qq-errline-act {
+  margin-left: 8px; padding: 1px 8px; font-size: 11px; line-height: 1.7;
+  color: var(--err-text); background: transparent;
+  border: 1px solid currentColor; border-radius: 999px; cursor: pointer;
+}
+.qq-errline-act:hover { background: var(--bg-2); }
+
+/* 表情面板 */
+.qq-emoji {
+  position: absolute; bottom: 58px; left: 12px; z-index: 45; width: 268px;
+  display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; padding: 8px;
+  background: var(--bg-1); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+}
+.qq-emoji button { border: none; background: transparent; cursor: pointer; font-size: 17px; line-height: 1; padding: 4px 0; border-radius: 5px; }
+.qq-emoji button:hover { background: var(--bg-hover); }
+
+/* 会话空态 */
+.qq-conv-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-3); font-size: 13px; }
+.qq-conv-empty .qq-conv-empty-ico { color: var(--border); }
+
+/* 会话信息抽屉 */
+.qq-info {
+  width: 288px; flex-shrink: 0; height: 100%; overflow-y: auto;
+  background: var(--bg-1); border-left: 1px solid var(--border); padding: 14px;
+}
+.qq-info h4 { margin: 0 0 10px; font-size: 13px; color: var(--text-2); font-weight: 600; }
+.qq-info-row { display: flex; gap: 8px; font-size: 12px; padding: 5px 0; border-bottom: 1px dashed var(--border-soft); }
+.qq-info-row span { color: var(--text-3); flex-shrink: 0; width: 62px; }
+.qq-info-row b { color: var(--text); font-weight: 500; word-break: break-all; }
+.qq-info-sec { margin-top: 14px; }
+
+.qq-back { display: none; width: 30px; height: 30px; border: none; border-radius: 8px; background: transparent; color: var(--text-2); cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0; }
+.qq-back:hover { background: var(--bg-hover); color: var(--accent); }
+
+/* 窄屏：列表与会话叠放（窗口很窄时仍可用）*/
+@media (max-width: 720px) {
+  .qq-list { width: 100%; }
+  .qq-conv { display: none; }
+  .qq-chat.conv-open .qq-list { display: none; }
+  .qq-chat.conv-open .qq-conv { display: flex; }
+  .qq-info { display: none; }
+  .qq-back { display: inline-flex; }
+}
+
+/* ════════════════ 经典模式 / 效率模式 ════════════════
+   标题栏那颗按钮（切换为经典模式 / 切换为效率模式）只切外壳 class：
+   · 效率模式（默认）= 改造前的三栏并列；
+   · 经典模式 = 右侧聊天区收起，只留图标栏 + 会话列表（顶部显示用户头像），
+     点某个会话才整屏切到聊天区，头部「返回列表」按钮回来。
+   判据全部在 CSS，页面组件不各写一套 if，避免两种模式的行为漂移。 */
+.mode-classic .qq-list { width: 100%; max-width: none; }
+/* 没有选中会话时聊天区必须真的收起（只留 display:flex 会被挤成 0 宽，仍参与布局） */
+.mode-classic .qq-conv { display: none; }
+.mode-classic .qq-chat.conv-open .qq-list { display: none; }
+.mode-classic .qq-chat.conv-open .qq-conv { display: flex; }
+.mode-classic .qq-back { display: inline-flex; }
+
+/* 经典模式顶部账户区：QQ 主面板形制
+   —— 一整块渐变底色（跟随 12 种视觉风格）+ 56px 圆头像 + 昵称/在线态 + 一排快捷图标。
+   用户口径：「缩进后应该是 QQ 主面板那样，而不是只把右边聊天区缩没了」，
+   所以这里不是"一行小字"，而是和 QQ 一样有分量的账户区；窗口尺寸一律不动。 */
+.mode-classic .qq-titlebar {
+  /* 标题栏与账户区连成一整块（QQ 主面板顶部就是一体色），白字白图标 */
+  background: var(--accent);
+  border-top-color: rgba(0, 0, 0, .10);
+  border-bottom-color: rgba(0, 0, 0, .10);
+  color: #fff;
+}
+.mode-classic .qq-tb-name,
+.mode-classic .qq-tb-menu,
+.mode-classic .qq-tb-mode,
+.mode-classic .qq-winbtn { color: rgba(255, 255, 255, .92); }
+.mode-classic .qq-tb-menu:hover,
+.mode-classic .qq-tb-menu:focus-visible,
+.mode-classic .qq-tb-mode:hover,
+.mode-classic .qq-winbtn:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.mode-classic .qq-tb-mode[aria-pressed="true"] { background: rgba(255, 255, 255, .22); color: #fff; }
+.mode-classic .qq-tb-style { color: rgba(255, 255, 255, .92); }
+.mode-classic .qq-tb-style:hover, .mode-classic .qq-tb-style:focus-visible { background: rgba(255, 255, 255, .16); color: #fff; }
+.mode-classic .qq-tb-sep { background: rgba(255, 255, 255, .30); }
+.mode-classic .qq-tb-logo { box-shadow: 0 0 0 1px rgba(255, 255, 255, .45); }
+/* 经典模式标题栏是一整块主色，天气按钮跟着变白；窗宽只有 420px，
+   温度数字保留（很短），跳窗本身宽度固定不会撑坏标题栏 */
+.mode-classic .qq-tb-wx { color: rgba(255, 255, 255, .92); }
+.mode-classic .qq-tb-wx:hover, .mode-classic .qq-tb-wx.on { background: rgba(255, 255, 255, .16); color: #fff; }
+.mode-classic .qq-winbtn.close:hover { background: #e81123; color: #fff; }
+/* 经典模式窗口只有 420px 宽：品牌名让位（logo 保留，仍是可拖动区的视觉锚点），
+   菜单（已改图标）与窗口按钮收紧 —— 否则「品牌名 + 4 个菜单 + 天气 + 模式键 + 3 个按钮」会挤出标题栏。 */
+.mode-classic .qq-tb-name { display: none; }
+.mode-classic .qq-tb-brand { padding-right: 4px; gap: 0; }
+.mode-classic .qq-tb-menu { width: auto; padding: 0 7px; }
+.mode-classic .qq-winbtn { width: 38px; }
+/* 窄窗（420px）里工具栏已经很挤：右侧那句「主动消息 · Enter 发送」让位给图标，
+   否则会被截成半截话，反而更难读。 */
+.mode-classic .qq-tool-hint { display: none; }
+
+.qq-classic-head {
+  flex-shrink: 0; position: relative; z-index: 35;
+  padding: 14px 12px 10px; color: #fff;
+  background:
+    radial-gradient(120% 130% at 12% -20%, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(150deg, var(--accent) 0%, rgba(var(--style-accent-rgb), .86) 100%),
+    var(--bg-1);
+  border-bottom: 1px solid rgba(0, 0, 0, .10);
+}
+.qq-classic-row { display: flex; align-items: center; gap: 12px; }
+.qq-classic-av {
+  position: relative; width: 56px; height: 56px; flex-shrink: 0;
+  border: none; padding: 0; border-radius: 50%; overflow: visible; cursor: pointer;
+  background: rgba(255, 255, 255, .22); color: #fff; font-size: 20px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; font-family: inherit;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .55), 0 2px 8px rgba(0, 0, 0, .18);
+  transition: box-shadow .14s;
+}
+.qq-classic-av img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: block; }
+.qq-classic-av:hover, .qq-classic-av:focus-visible { box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 3px 12px rgba(0, 0, 0, .24); outline: none; }
+.qq-classic-dot {
+  position: absolute; right: 1px; bottom: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--ok); box-shadow: 0 0 0 2.5px rgba(255, 255, 255, .92);
+}
+/* 2026-12-13：账户区中央新增机甲签到勋章。让昵称不再占满剩余空间，
+   勋章槽与右侧工具区各用一个 margin-left:auto —— 空白对半分，勋章落在中央区域
+   （与标题栏 T 恤按钮同一套居中手法），窄窗下昵称仍可省略号截断。 */
+.qq-classic-me { flex: 0 1 auto; min-width: 0; }
+.qq-classic-me b {
+  display: block; font-size: 17px; font-weight: 700; color: #fff; letter-spacing: .2px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 账户区副标题（登录方式）：2026-12-12 用户口径「去掉在线两字，登陆方式字样合理排布」。
+   原来这一行是「● 在线 · local 登录」四个 flex 子项，在 420px 窄窗里被挤成竖排，
+   「在线」两字各占一行、「录」字还掉到第二行。现在只留一个绿点 + 一个中文标签，
+   整行 nowrap + 溢出省略，绝不折行。 */
+.qq-classic-sub { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; color: rgba(255, 255, 255, .88); min-width: 0; }
+.qq-classic-sub-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qq-classic-on { width: 6px; height: 6px; border-radius: 50%; background: #8fe08f; box-shadow: 0 0 0 2px rgba(143, 224, 143, .32); flex-shrink: 0; }
+
+/* 2026-12-13 用户口径「隐藏这两个」⇒ 账户区的「好友 N / 群 N」成就勋章胶囊**整体移除**，
+   对应的 .qq-classic-medals / .qq-medal 样式一并删除（避免留下死代码）。
+   账户区右侧现在只有天气 + T 恤两个图标，见下方 .qq-classic-right。 */
+/* 经典模式账户区右侧：天气 + 界面风格（T 恤）。
+   2026-12-12 用户口径「下移到好友/群勋章左边」；2026-12-13 用户口径「隐藏这两个」⇒ 勋章已移除，
+   两个图标直接顶到账户区最右（.qq-classic-right 用 margin-left:auto 顶到最右）。 */
+/* 2026-12-13 用户口径：「隐藏这两个」（好友/群聊勋章已整体移除）+「这两个图标放大，靠右边」。
+   右侧只剩天气 + T 恤两个图标：放大到 30px 命中区、顶到账户区最右。 */
+.qq-classic-right {
+  display: flex; align-items: center; gap: 6px;
+  margin-left: auto; padding-left: 0; min-width: 0; flex-shrink: 0;
+}
+.qq-classic-tools { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+/* 账户区是深色渐变底：按钮走白色 + 白色薄雾 hover（--bg-hover 在深底上几乎看不见） */
+.qq-classic-tools .qq-tb-wx { height: 36px; padding: 0 8px; gap: 6px; color: rgba(255, 255, 255, .92); }
+.qq-classic-tools .qq-tb-wx:hover, .qq-classic-tools .qq-tb-wx.on { background: rgba(255, 255, 255, .22); color: #fff; }
+.qq-classic-tools .qq-tb-wx.err { color: rgba(255, 255, 255, .66); }
+.qq-classic-tools .qq-tb-style { margin: 0; width: 36px; height: 36px; color: rgba(255, 255, 255, .92); }
+.qq-classic-tools .qq-tb-style:hover { background: rgba(255, 255, 255, .22); color: #fff; }
+/* 图标本身也放大（2026-12-13 再放大一档）：T 恤 16→24、天气 15→23（SVG 在组件里写死，这里覆盖尺寸） */
+.qq-classic-tools .qq-tb-style svg { width: 24px; height: 24px; }
+.qq-classic-tools .qq-tb-wx svg { width: 23px; height: 23px; }
+.qq-classic-tools .qq-tb-wx-t { font-size: 15px; }
+/* 只有窄到 380px（经典模式最小宽）才收掉温度数字：420 标准宽度下 12° 必须看得见，
+   昵称本身是 flex:1 + 省略号，装不下时先牺牲昵称尾字也不砍温度 */
+@media (max-width: 380px) { .qq-classic-tools .qq-tb-wx-t { display: none; } }
+
+/* ══ 机甲签到勋章入口 + 应用内签到弹窗（2026-12-13）══
+   入口放在账户区中央（双击 margin-left:auto 平分空白），弹窗为 fixed 居中层，
+   三种关闭方式：✕ / 遮罩 / Esc（Esc 在组件里监听）。全部走语义变量随风格切换。 */
+.qq-checkin-medal {
+  margin-left: auto; flex-shrink: 0;
+  width: 46px; height: 46px; padding: 0; border: none; border-radius: 10px;
+  background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  -webkit-app-region: no-drag;
+  transition: background .14s, transform .14s;
+}
+.qq-checkin-medal:hover, .qq-checkin-medal:focus-visible {
+  background: rgba(255, 255, 255, .24); outline: none; transform: translateY(-1px);
+}
+.qq-checkin-medal svg { display: block; }
+/* 已签到：机甲核心点亮（眼睛/核心在组件里按 checked 上色），此层补一个柔光边框 */
+.qq-checkin-medal.checked { background: rgba(255, 255, 255, .2); }
+.qq-checkin-mech.checked { filter: saturate(1.25); }
+
+/* 弹窗：fixed 覆盖层，遮罩 + 居中卡片。z-index 高于天气跳窗(90)与账户卡(70) */
+.qq-checkin-layer { position: fixed; inset: 0; z-index: 130; -webkit-app-region: no-drag; }
+.qq-checkin-mask { position: absolute; inset: 0; background: rgba(0, 0, 0, .42); }
+.qq-checkin-dialog {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 320px; max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); overflow: auto;
+  background: var(--bg-1); color: var(--text); border: 1px solid var(--border);
+  border-radius: 14px; box-shadow: var(--shadow); padding: 16px 18px 14px;
+  animation: qq-pop-in .14s ease-out;
+}
+.qq-checkin-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.qq-checkin-head b { font-size: 14px; }
+.qq-checkin-close {
+  width: 26px; height: 26px; border: none; border-radius: 7px; background: transparent;
+  color: var(--text-3); font-size: 19px; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.qq-checkin-close:hover { background: var(--bg-hover); color: var(--text); }
+.qq-checkin-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.qq-checkin-hero svg { flex-shrink: 0; }
+.qq-checkin-lv { font-size: 17px; font-weight: 700; color: var(--accent); }
+.qq-checkin-sub { font-size: 12px; color: var(--text-3); margin-top: 3px; }
+.qq-checkin-bar { height: 8px; border-radius: 4px; background: var(--bg-2); overflow: hidden; margin-bottom: 14px; }
+.qq-checkin-bar-in { height: 100%; background: var(--accent); border-radius: 4px; transition: width .3s; }
+.qq-checkin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.qq-checkin-grid > div {
+  background: var(--bg-2); border-radius: 9px; padding: 8px 4px; text-align: center;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.qq-checkin-grid span { font-size: 11.5px; color: var(--text-3); }
+.qq-checkin-grid b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.qq-checkin-grid i { font-size: 11px; font-style: normal; font-weight: 400; color: var(--text-3); }
+.qq-checkin-foot { font-size: 11.5px; color: var(--text-3); margin: 12px 0 10px; min-height: 16px; }
+.qq-checkin-done { color: var(--ok, var(--accent)); }
+.qq-checkin-go {
+  width: 100%; height: 38px; border: none; border-radius: 9px; cursor: pointer;
+  background: var(--accent); color: #fff; font-size: 13.5px; font-weight: 600; font-family: inherit;
+}
+.qq-checkin-go:hover:not(:disabled) { filter: brightness(1.06); }
+.qq-checkin-go:disabled { opacity: .6; cursor: default; }
+.qq-checkin-hint { text-align: center; font-size: 11px; color: var(--text-3); margin-top: 10px; }
+.qq-checkin-tip { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 14px 0; }
+.qq-checkin-tip.err { color: var(--err-text, var(--text-2)); }
+.qq-checkin-tip .link { background: transparent; border: none; color: var(--accent); cursor: pointer; font-family: inherit; }
+/* 窄窗（380px）：勋章缩小到 38px，弹窗收窄 */
+@media (max-width: 380px) {
+  .qq-checkin-medal { width: 38px; height: 38px; }
+  .qq-checkin-medal svg { width: 38px; height: 38px; }
+  .qq-checkin-dialog { padding: 14px; }
+}
+
+/* 经典模式 = 纯 CSS 窄栏：账户区与搜索框横跨整宽，图标栏下移到「好友 / 群聊」分段那一行。
+   用户口径：「图标栏参照 QQ 主面板往下，跟好友、群聊同等高度，这样缩进后的页面能更窄」。
+   做法：图标栏脱离文档流（absolute），内容自然占满整宽；顶部高度收敛到一个变量，
+   图标栏从它下面开始，分段与列表各自让出 56px —— 不需要给账户区写负 margin。 */
+.mode-classic.page-full .app-body { position: relative; }
+/* 顶部高度 = 账户区 + 搜索行：这里只是兜底值，真值由 Chat.page 的 syncRailTop() 量出来覆盖
+   （搜索框里 input 的 padding 走全局样式，字号/风格一变高度就不同，写死必然错位）。 */
+:root { --qq-classic-top: 164px; }
+/* 🚨 只对「整幅页」（/c2c，Shell 上的 .page-full）生效：其它页面没有账户区/分段，
+   图标栏若也绝对定位就会浮在内容上把表单盖住（真机踩过）。 */
+.mode-classic.page-full .qq-rail {
+  position: absolute; left: 0; top: var(--qq-classic-top); bottom: 0;
+  width: 56px; height: auto; border-right: none;   /* 顶部让给账户区/搜索框，靠底色与列表区分 */
+}
+.mode-classic.page-full .qq-seg { margin-left: 68px; }            /* 56 图标栏 + 12 原左边距 */
+.mode-classic.page-full .qq-list-scroll { padding-left: 64px; }   /* 56 图标栏 + 8 原左内边距 */
+/* 经典模式点开会话：聊天区整屏，图标栏必须让位 —— 它是绝对定位且 z-index 高于会话区，
+   不让位就会在 420px 窄窗里压住消息左侧 56px（真机截图里直接盖住气泡）。 */
+.mode-classic.page-full .app-body:has(.qq-chat.conv-open) .qq-rail { display: none; }
+
+/* 好友资料卡：鼠标停在会话列表头像上弹出的小跳窗（含 OpenID）。
+   fixed 定位 + 坐标由页面按头像矩形算好并夹回窗口内 ⇒ 列表第一行也不会把卡片顶出窗口；
+   宽度比「我的」资料卡窄一档，窄栏（420px）里也不遮住整列。
+   🚨 必须写 `.qq-usercard.qq-peercard`（两条类选择器）：卡片同时挂了 qq-usercard，
+      单写 .qq-peercard 会被后面的 .qq-usercard{position:relative;width:316px} 覆盖，
+      结果卡片留在文档流里、left/top 变成相对偏移（真机踩过：卡片跑到列表底部外面）。 */
+.qq-usercard.qq-peercard {
+  position: fixed; width: 300px; z-index: 80;
+  max-height: calc(100vh - 24px); overflow-y: auto;
+}
+/* OpenID 32 位在 300px 卡片里放不下：允许在块内折行显示**完整值**（用户要的就是完整 openID，
+   截成省略号只能靠复制/悬停才看得到，等于没显示）。 */
+.qq-usercard.qq-peercard .qq-uc-oid-v { white-space: normal; word-break: break-all; line-height: 1.35; }
+
+/* 群资料卡：与好友卡同一套壳（.qq-usercard），版式照 QQ 群资料卡 ——
+   左头像、右侧群名 + 群号(人数)、标签 chips、逐行字段、底部两个按钮。
+   桌面端是独立小窗（card.css 里再重置成 static / width:auto），
+   这里给的是「纯浏览器回退」的浮层形态：fixed + 320px，坐标由页面按头像矩形算好传进来。 */
+.qq-usercard.qq-groupcard {
+  position: fixed; width: 320px; z-index: 80;
+  max-height: calc(100vh - 24px); overflow-y: auto;
+}
+.qq-gc-top { display: flex; align-items: flex-start; gap: 12px; }
+/* 群头像用圆角方形（与列表里占位头像的 9px 圆角呼应，一眼区分「群」和「人」） */
+.qq-gc-av { width: 48px; height: 48px; border-radius: 12px; font-size: 18px; }
+.qq-gc-id { flex: 1; min-width: 0; padding-top: 1px; }
+.qq-gc-id b { display: block; font-size: 15px; color: var(--text); line-height: 1.35; word-break: break-all; }
+.qq-gc-sub { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11.5px; color: var(--text-3); min-width: 0; }
+.qq-gc-sub i { font-style: normal; opacity: .45; }
+.qq-gc-num { font-style: normal; font-family: var(--font-mono); color: var(--text-2); }
+/* 群号未绑定：官方不返回群号，这里如实说明（title 给出绑定口令），不编一串数字 */
+.qq-gc-num.off { font-family: inherit; color: var(--text-3); cursor: help; text-decoration: underline dotted; }
+.qq-gc-cnt { color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qq-gc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.qq-gc-chip { padding: 2px 8px; border-radius: 11px; background: var(--bg-2); color: var(--text-2); font-size: 11px; }
+/* 字段行：标签列要够宽 ——「跨应用关联群标识」8 个字，56px 会折成两行 */
+.qq-groupcard .qq-uc-row span { width: 96px; }
+.qq-gc-off { color: var(--text-3) !important; font-weight: 400; }
+.qq-gc-note { margin-top: 8px; font-size: 11px; color: var(--text-3); line-height: 1.55; }
+
+/* 用户资料卡（经典模式头像**悬停**弹出；形制参照 QQ 资料卡）
+   锚点 = 顶部账户区本身：top: calc(100% + 6px) 让它永远贴着账户区下沿，
+   账户区高度变化（换风格/改字号）时不用同步改魔法数字。 */
+.qq-usercard-wrap { position: absolute; left: 12px; top: calc(100% + 6px); z-index: 70; }
+.qq-usercard {
+  position: relative; width: 316px; color: var(--text);
+  background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 14px; animation: qq-pop-in .12s ease-out;
+}
+.qq-uc-top { display: flex; align-items: center; gap: 10px; }
+.qq-uc-av {
+  width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; overflow: hidden;
+  background: var(--bg-2); color: var(--text-2); font-size: 19px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.qq-uc-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qq-uc-id { flex: 1; min-width: 0; }
+.qq-uc-id b { display: block; font-size: 14.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 资料卡副标题同账户区：绿点 + 中文标签横排一行，不折行（2026-12-12） */
+.qq-uc-sub { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11.5px; color: var(--text-3); min-width: 0; }
+.qq-uc-x {
+  width: 24px; height: 24px; flex-shrink: 0; border: none; border-radius: 6px;
+  background: transparent; color: var(--text-3); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.qq-uc-x:hover { background: var(--bg-hover); color: var(--text); }
+/* OpenID 专块：用户明确要求资料卡里要有 openID ⇒ 单独一行、等宽字体、一键复制。
+   混进信息行里既看不清也不好选（openID 是排障/对接时唯一有用的标识）。 */
+.qq-uc-openid {
+  display: flex; align-items: center; gap: 8px; margin-top: 10px;
+  padding: 8px 10px; border-radius: 9px;
+  background: var(--accent-soft);
+  border: 1px dashed rgba(var(--style-accent-rgb), .45);
+}
+.qq-uc-oid-k { flex-shrink: 0; font-size: 11px; font-weight: 700; letter-spacing: .5px; color: var(--accent); }
+.qq-uc-oid-v {
+  flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+  color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  user-select: all;   /* 双击即全选，方便手抄 */
+}
+.qq-uc-openid.empty .qq-uc-oid-v { font-family: inherit; font-weight: 400; color: var(--text-3); }
+.qq-uc-copy {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px;
+  height: 24px; padding: 0 8px; border-radius: 7px; cursor: pointer;
+  font-family: inherit; font-size: 11px;
+  border: 1px solid var(--border); background: var(--bg-1); color: var(--text-2);
+}
+.qq-uc-copy:hover { border-color: var(--accent); color: var(--accent); }
+.qq-uc-copy.done { border-color: var(--ok); color: var(--ok-text); }
+.qq-uc-copy:disabled { opacity: .45; cursor: not-allowed; }
+
+.qq-uc-bio {
+  margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg-2);
+  font-size: 12px; line-height: 1.6; color: var(--text-2); word-break: break-word;
+}
+.qq-uc-tip { margin-top: 8px; font-size: 11.5px; color: var(--text-3); }
+.qq-uc-tip.err { color: var(--err-text); }
+.qq-uc-rows { margin-top: 10px; }
+.qq-uc-row { display: flex; gap: 8px; padding: 4px 0; font-size: 12px; border-bottom: 1px dashed var(--border-soft); }
+.qq-uc-row:last-child { border-bottom: none; }
+.qq-uc-row span { width: 56px; flex-shrink: 0; color: var(--text-3); }
+.qq-uc-row b { flex: 1; min-width: 0; font-weight: 500; color: var(--text); word-break: break-all; }
+.qq-uc-acts { display: flex; gap: 8px; margin-top: 12px; }
+.qq-uc-btn {
+  flex: 1; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg-2); color: var(--text); font-size: 12.5px; font-family: inherit; cursor: pointer;
+}
+.qq-uc-btn:hover { border-color: var(--accent); color: var(--accent); }
+.qq-uc-btn.primary { background: var(--accent); border-color: transparent; color: #fff8f1; }
+.qq-uc-btn.primary:hover { opacity: .92; color: #fff8f1; }
+
+/* ════════════════ 网页工作台标题栏（浏览器预览）════════════════
+   2026-12-14 手机端截图反馈「上面的图标挤在一起」。
+   TitleBar.tsx 在网页端(isElectron=false)已不渲染无效的原生菜单与窗口按钮，
+   只保留 品牌 / 界面风格 / 天气 / 模式切换 四个真实可用元素。
+   下面只做间距微调：网页端由 data-wb-web 标记命中，桌面 Electron 无此属性 ⇒ 零影响。 */
+html[data-wb-web] .qq-titlebar { gap: 6px; }
+html[data-wb-web] .qq-tb-acts { gap: 4px; }
+html[data-wb-web] .qq-tb-mode { margin-right: 2px; }
+/* 极窄屏（≤400px）：品牌名精简，给右侧工具留足空间，图标不叠不挤 */
+@media (max-width: 400px) {
+  html[data-wb-web] .qq-tb-brand { padding: 0 6px 0 2px; gap: 6px; }
+  html[data-wb-web] .qq-tb-name { font-size: 11.5px; }
+  html[data-wb-web] .qq-tb-wx { padding: 0 6px; }
+}
+
+/* ════════════════ 网页工作台 · 经典模式 QQ 主面板窄窗 ════════════════
+   2026-12-14 用户反馈「PC端并没有缩小，仍旧是整面」：
+   桌面 Electron 的经典模式是主进程把窗口本身收窄到 CLASSIC_WIDTH=420px（好友列表填满小窗），
+   但网页没有「窗口」概念，.app-shell 是 height:100vh + 无宽度限制 ⇒ 永远铺满浏览器整面。
+   本规则让网页端在「经典模式 + 桌面宽屏(>720px)」下，
+   把外壳收窄成 420px 的竖向窄面板并居中，四周留白、加圆角阴影模拟桌面 QQ 小窗浮在桌面上。
+   · 只命中 html[data-wb-web]（垫片标记）⇒ 桌面 Electron 无此属性，零影响；
+   · 只命中 .mode-classic（经典模式）⇒ 效率模式零影响；
+   · >720px 才收窄 ⇒ 手机窄屏仍是满屏，零影响。
+
+   2026-12-15 v1.2.4：从「仅消息页 page-full」扩展到「全部经典模式内页」。
+   此前只命中 .page-full（仅 #/c2c），用户反馈 group/subscribe/channel/ai/commands/
+   dashboard/control/profile/settings 等页面缩进后仍是整面。
+   难点：其余页面靠 @media(max-width:820px/760px…) 视口断点做窄屏适配，而网页外壳收窄后
+   视口仍是 1440px，断点不触发 ⇒ 内容保持桌面多列挤在 420px 里会错乱。
+   对策：下面「收窄态内容适配」块用 data-wb-web + mode-classic 高特异性选择器，
+   把这些页面在手机断点里的关键降级（多列→单/双列、表单竖排、表格滚动、日志竖排等）
+   在收窄态复刻一份，外壳与内容同步变窄。 */
+@media (min-width: 721px) {
+  /* 外壳收窄：网页 + 经典模式 + 宽屏 + 所有内页（card 页不渲染 .app-shell，天然排除） */
+  html[data-wb-web] .app-shell.mode-classic {
+    width: 420px;
+    max-width: 420px;
+    height: 780px;
+    max-height: calc(100vh - 48px);
+    margin: 24px auto 0;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, .34), 0 2px 10px rgba(0, 0, 0, .16);
+  }
+  /* 让浏览器窗口呈现「桌面」观感：四周是深色背景，中间浮着 QQ 小窗 */
+  html[data-wb-web] body:has(.app-shell.mode-classic) {
+    background: linear-gradient(160deg, #2a2622 0%, #1b1815 60%, #241f1a 100%);
+  }
+  html[data-wb-web] body:has(.app-shell.day.mode-classic) {
+    background: linear-gradient(160deg, #e8e1d3 0%, #d8cfbb 100%);
+  }
+
+  /* ── 收窄态内容适配（仅非消息页；#/c2c 有自己的 QQ 列表窄布局，不参与）──
+     统一前缀 html[data-wb-web] .app-shell.mode-classic:not(.page-full)，
+     特异性远高于各页基础规则与未触发的视口断点，确保收窄后内容正常单/双列、不溢出。 */
+  /* 内容区：清掉桌面留白与最大宽度（对齐手机端 820px 断点的 .content 处理） */
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .content {
+    max-width: none;
+    padding: 14px 14px 24px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  /* 多列栅格 → 单列（手机 820px 断点里的通用 .viz-row/.services-grid/.stat-grid + 各页主栅格） */
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .viz-row,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .services-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .stat-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-group .gmg-cards,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-group .gmg-body,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-group .gmg-split,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-group .gsm-row,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-channel .chg-body,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-control .entry-row,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .subl-body,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .kwc-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .psh-row,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .psh-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .psh-cat,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .wxf-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-plugins .plg-hero,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-plugins .plg-two,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-plugins .plg-form,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-plugins .plg-cred-row,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-profile .sec-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-profile .sec-current,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-ai .ai-keys-row,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-ai .ak-plg-row {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* 多列栅格 → 双列（仪表盘统计卡/控制面板磁贴/订阅模板/命令库模块总览） */
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-dashboard .stats-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-control .ctl-tiles,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .subc-tpl-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-commands .mod-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  /* 命令库：菜单列数切换保留——三/二列在收窄态统一压到两列（与手机 900px 断点一致），单列不动 */
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-commands .menu-level.cols-3,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-commands .l1-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-commands .l2-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-commands .group-grid,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-commands .sys-list {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* 侧栏类导航：粘性竖栏 → 静态横排换行（群/频道/订阅） */
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-group .gmg-side,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-channel .chg-side,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .subl-side {
+    position: static;
+  }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-group .gmg-nav,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-channel .chg-nav,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .subl-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-group .gmg-nav-item,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-channel .chg-nav-item,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .page-subscribe .subl-nav-item {
+    width: auto;
+  }
+
+  /* 表单字段：标签独占一行，控件占整行（手机 820px「中文竖排」修复的收窄态复刻） */
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .field {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .field label {
+    width: auto;
+    white-space: normal;
+    line-height: 1.5;
+  }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .field .input,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .field select,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .field textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .field select { min-width: 0; }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .gsm-row > label,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .psh-row > label,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .psh-cat-name { padding-top: 0; }
+
+  /* 长表格 / 代码块：横向滚动，列不被压窄导致中文竖排（行内 code 保持 display 不变） */
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .content table,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .content pre {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .content code { max-width: 100%; overflow-x: auto; }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) table.grid thead,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) table.grid tbody {
+    display: table;
+    width: max-content;
+    min-width: 100%;
+  }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) table.grid th,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) table.grid td { white-space: nowrap; }
+
+  /* 说明文字可换行，长内容不溢出 */
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .hint,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .meta,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .field .meta {
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.6;
+  }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .content h2 { word-break: break-word; }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .content .modal,
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .content .active-modal { max-width: 100%; }
+
+  /* 控制台日志正文独占整行，避免被时间/级别挤成竖排 */
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .log-line { flex-wrap: wrap; }
+  html[data-wb-web] .app-shell.mode-classic:not(.page-full) .log-msg { flex: 1 1 100%; min-width: 100%; word-break: break-word; }
+}

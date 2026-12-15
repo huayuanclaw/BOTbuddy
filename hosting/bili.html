@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>打开 B站视频</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #fb7299 0%, #ff9bb3 100%);
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+  }
+  .card {
+    background: rgba(255,255,255,.14);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 18px; padding: 30px 22px; max-width: 340px; width: 100%;
+  }
+  h1 { font-size: 20px; margin: 0 0 8px; font-weight: 700; }
+  p { font-size: 14px; line-height: 1.6; opacity: .95; margin: 0 0 22px; }
+  .btn {
+    display: block; width: 100%; padding: 14px; margin: 10px 0;
+    border: none; border-radius: 12px; font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: transform .05s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .primary { background: #fff; color: #fb7299; }
+  .ghost { background: rgba(255,255,255,.22); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+  .tip { font-size: 12px; opacity: .9; margin-top: 16px; line-height: 1.6; }
+  .spin {
+    width: 34px; height: 34px; margin: 0 auto 18px;
+    border: 3px solid rgba(255,255,255,.35); border-top-color: #fff;
+    border-radius: 50%; animation: r 0.9s linear infinite;
+  }
+  @keyframes r { to { transform: rotate(360deg); } }
+  .linkbox {
+    margin-top: 14px; font-size: 11px; word-break: break-all;
+    background: rgba(0,0,0,.18); border-radius: 8px; padding: 8px 10px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="spin" id="spin"></div>
+    <h1>📺 打开 B站视频</h1>
+    <p id="sub">正在准备…</p>
+    <button class="btn primary" id="appBtn">用 B站 App 打开</button>
+    <button class="btn ghost" id="webBtn">在浏览器中打开</button>
+    <button class="btn ghost" id="copyBtn">复制视频链接</button>
+    <div class="tip" id="tip"></div>
+    <div class="linkbox" id="linkbox"></div>
+  </div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var bvid = (q.get('bvid') || '').trim();
+  var web = 'https://www.bilibili.com/video/' + bvid;
+  var app = 'bilibili://video/' + bvid;
+  var ua = navigator.userAgent || '';
+  var isMobile = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);
+  // QQ / 微信 / 微博 等「内置浏览器」：bilibili.com 易被拦 → 不能下钻该域名，必须引导到系统浏览器
+  var isInApp = /QQ\/|MicroMessenger|Weibo|wxwork|UCBrowser/i.test(ua);
+
+  var appBtn = document.getElementById('appBtn');
+  var webBtn = document.getElementById('webBtn');
+  var copyBtn = document.getElementById('copyBtn');
+  var sub = document.getElementById('sub');
+  var spin = document.getElementById('spin');
+  var tip = document.getElementById('tip');
+  var linkbox = document.getElementById('linkbox');
+
+  function showLink() {
+    linkbox.style.display = 'block';
+    linkbox.textContent = web;
+  }
+  function goApp() { if (bvid) location.href = app; }
+  function copyLink() {
+    var done = function () { tip.textContent = '✅ 已复制链接，去系统浏览器粘贴即可观看'; showLink(); };
+    var fail = function () {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = web; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); done();
+        document.body.removeChild(ta);
+      } catch (e) {
+        tip.textContent = '复制失败，请长按下方链接手动复制'; showLink();
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(web).then(done, fail);
+    } else { fail(); }
+  }
+
+  appBtn.addEventListener('click', goApp);
+  copyBtn.addEventListener('click', copyLink);
+  webBtn.addEventListener('click', function () {
+    if (isInApp) {
+      // 内置浏览器（手机 QQ / 微信）：bilibili.com 会被腾讯拦截，故不下钻，
+      // 改为复制链接 + 引导用户到手机自带浏览器（Chrome / Safari）粘贴观看
+      copyLink();
+      tip.innerHTML = '已复制视频链接 ✓ 请打开手机自带浏览器（Chrome / Safari）粘贴观看；<br>或在 QQ 中点右上角 ⋯ →「在浏览器打开」。';
+    } else {
+      // 系统浏览器：直接看网页版
+      if (bvid) location.href = web;
+    }
+  });
+
+  if (!bvid) {
+    sub.textContent = '链接缺少视频标识（bvid）。';
+    spin.style.display = 'none';
+    tip.textContent = '请返回原会话重试，或复制原链接到 B站 App 打开。';
+    appBtn.style.display = 'none'; webBtn.style.display = 'none'; copyBtn.style.display = 'none';
+    return;
+  }
+
+  if (!isMobile) {
+    // PC / 桌面：系统浏览器直接打开 bilibili.com（不受手机 QQ 内置浏览器拦截影响）
+    spin.style.display = 'none';
+    sub.textContent = '正在跳转到 B站…';
+    location.replace(web);
+    return;
+  }
+
+  // 手机端：不再一进页面就自动跳 bilibili://（没装 App 时会弹「无法打开」报错）。
+  // 改为直接展示引导卡片，由用户主动选择，三种情况都覆盖：
+  //  - 装了 App：点「用 B站 App 打开」一键唤起；
+  //  - 没装 + 手机 QQ 内置浏览器：点「在浏览器中打开 / 复制视频链接」复制到系统浏览器看；
+  //  - 没装 + 系统浏览器：点「在浏览器中打开」直接看网页版。
+  spin.style.display = 'none';
+  sub.textContent = '请选择打开方式';
+  if (isInApp) {
+    tip.innerHTML = '未安装 B站 App 也能看：点「复制视频链接」，再打开手机自带浏览器（Chrome / Safari）粘贴即可观看；<br>或在 QQ 中点右上角 ⋯ →「在浏览器打开」。';
+  } else {
+    tip.innerHTML = '可直接「在浏览器中打开」看网页版，或「用 B站 App 打开」。';
+  }
+})();
+</script>
+</body>
+</html>

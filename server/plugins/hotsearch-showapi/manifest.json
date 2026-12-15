@@ -1,0 +1,34 @@
+{
+  "id": "hotsearch-showapi",
+  "name": "在线热搜",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "全网实时热搜榜单查询，结果全部来自真实查询，不内置演示榜单。",
+  "entry": "index.js",
+  "input": {
+    "param": "query",
+    "label": "热搜指令",
+    "placeholder": "如：热搜 / 微博热搜 / 今日热搜榜"
+  },
+  "output": {
+    "schema": "hotsearch/v1",
+    "cardCover": true
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/3628-1"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 8000,
+    "maxBytes": 262144
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

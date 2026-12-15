@@ -1,0 +1,111 @@
+/* 个人中心 · 密保资料卡（纸语 Paper & Ink）
+   专用 .sec-* 网格：92px 标签列 + minmax(0,1fr)，禁止 .field 嵌 .field。 */
+
+.sec-card .btn-row { align-items: center; gap: 10px; }
+
+.sec-state {
+  padding: 2px 9px; border-radius: var(--radius-sm); font-size: 12px;
+  background: var(--bg-2); color: var(--text-2); border: 1px solid var(--border-soft);
+}
+/* 状态徽标只给浅底 + 深色字，不用实心 accent（选中态才用 accent） */
+.sec-state.set { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+
+.sec-current {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr);
+  gap: 6px 12px; margin: 10px 0; font-size: 13px; line-height: 1.6;
+}
+.sec-current > span:nth-child(odd) { color: var(--text-3); }
+.sec-current > b { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+
+.sec-warn {
+  margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-sm);
+  background: var(--warn-soft); color: var(--warn-text); font-size: 12px; line-height: 1.6;
+}
+
+.sec-form {
+  margin-top: 10px; padding: 12px; border: 1px dashed var(--border);
+  border-radius: var(--radius-sm); background: var(--bg-hover);
+}
+/* 密保答案默认明文可见（便于核对两次输入），公共场合可一键隐藏。 */
+.sec-answer-tools {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 0 10px; font-size: 12px; line-height: 1.5; color: var(--text-3);
+}
+.sec-eye {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  font-size: 12px; font-weight: 500;
+}
+.sec-eye:hover { text-decoration: none; color: var(--accent); }
+.sec-eye .ico-accent { display: inline-flex; }
+
+.sec-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.sec-preset {
+  padding: 4px 9px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
+  background: var(--bg-2); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer;
+}
+.sec-preset:hover { border-color: var(--accent); color: var(--text); }
+.sec-preset.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+
+.sec-grid {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px 12px; align-items: center;
+}
+.sec-grid > label { font-size: 13px; color: var(--text-2); }
+.sec-grid > .input { width: 100%; min-width: 0; }
+.sec-form .btn-row { margin-top: 14px; }
+.sec-form .hint { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--text-3); }
+
+.sec-msg {
+  margin-top: 10px; padding: 9px 12px; border-radius: var(--radius-sm);
+  font-size: 12px; line-height: 1.6;
+}
+.sec-msg.ok { background: var(--accent-soft); color: var(--text); }
+.sec-msg.err { background: var(--warn-soft); color: var(--warn-text); }
+
+.app-shell.day .sec-msg.ok { background: var(--accent-soft); color: var(--text); }
+
+/* 头像直传：档案卡预览 + 编辑区缩略图，沿用纸语纸 ink 的浅底与细边框。 */
+.page-profile .profile-heading { gap: 10px; }
+.page-profile .profile-avatar {
+  width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%;
+  object-fit: cover; border: 1px solid var(--border-soft); background: var(--bg-2);
+}
+.page-profile .profile-avatar.empty {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; color: var(--text-3); white-space: nowrap;
+}
+.page-profile .avatar-field,
+.page-profile-edit .avatar-field { margin-top: 10px; }
+.page-profile .avatar-editor,
+.page-profile-edit .avatar-editor { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+.page-profile .avatar-preview,
+.page-profile-edit .avatar-preview {
+  width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px dashed var(--border); background: var(--bg-2); color: var(--text-3); font-size: 11px;
+}
+.page-profile .avatar-preview img,
+.page-profile-edit .avatar-preview img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.page-profile .avatar-actions,
+.page-profile-edit .avatar-actions { min-width: 0; }
+.page-profile .avatar-actions .meta,
+.page-profile-edit .avatar-actions .meta { margin-top: 6px; line-height: 1.5; }
+
+/* 个人中心弹层：编辑资料 / 密保资料，沿用全局 .modal-mask / .modal 的纸语皮肤。
+   .modal.profile-modal 特异性高于全局 .modal，确保宽表单不被 540px 挤成竖排。 */
+.modal.profile-modal { max-width: 720px; }
+.profile-modal .modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;
+}
+.profile-modal .modal-close { cursor: pointer; font-size: 20px; line-height: 1; color: var(--text-3); }
+.profile-modal .modal-close:hover { color: var(--text); }
+.profile-modal .grid { margin-top: 10px; }
+.profile-modal .btn-row { margin-top: 14px; }
+.profile-modal .form-msg {
+  margin-top: 10px; padding: 9px 12px; border-radius: var(--radius-sm);
+  font-size: 12px; line-height: 1.6;
+}
+.profile-modal .form-msg.err { background: var(--warn-soft); color: var(--warn-text); }
+.profile-modal .form-msg.ok { background: var(--accent-soft); color: var(--text); }
+/* 弹窗内不再需要虚线框，表单直接贴在弹窗面上 */
+.profile-modal .sec-form { margin-top: 12px; padding: 0; border: none; background: transparent; }

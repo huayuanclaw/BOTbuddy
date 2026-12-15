@@ -1,0 +1,22 @@
+id: menu_panel
+name: 菜单与面板
+version: 1.0.0
+author: builtin
+category: menu_panel
+description: 自定义菜单与指令面板的增删改查
+builtin: true
+module: menu_panel
+entry: commands.py
+dependencies: []
+conflicts: []
+provides:
+- 查菜单
+- 设菜单
+- 清菜单
+- 查面板
+- 建面板
+- 改面板
+- 删面板
+config:
+  enabled: true
+auto_generated: false

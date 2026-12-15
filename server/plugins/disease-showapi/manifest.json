@@ -1,0 +1,56 @@
+{
+  "id": "disease-showapi",
+  "name": "在线疾病查询",
+  "version": "1.1.0",
+  "apiVersion": 1,
+  "description": "疾病信息查询工具，覆盖多种常见疾病，方便医生和患者查询症状、诊断、治疗及预防信息。一级菜单下设二级菜单，结果全部来自真实查询。",
+  "entry": "index.js",
+  "input": {
+    "param": "query",
+    "label": "疾病名称",
+    "placeholder": "如：感冒、查疾病 高血压、疾病科室 3、疾病详情 <24 位 id>",
+    "type": "string",
+    "required": true,
+    "examples": ["查疾病 感冒", "查疾病 高血压 第2页", "疾病科目", "疾病科室 3", "疾病详情 55bf03b5c5479fa8da1ea1ce"],
+    "maxLength": 40
+  },
+  "output": {
+    "schema": "disease/v1",
+    "fields": ["mode", "keyword", "total", "pagination", "truncated", "primary", "items", "sources", "disclaimer", "replyText"]
+  },
+  "capabilities": ["qq-l2-menu", "arbitrary-keyword", "pagination", "category-id-link"],
+  "commands": ["疾病查询（进入二级菜单）", "查疾病 <任意病名>", "疾病科目 / 疾病分类 / 科室列表 / 疾病总览", "疾病科室 <typeId> [subTypeId]", "疾病详情 <24 位疾病 id>", "<前缀> 第N页 / page=N"],
+  "config": {
+    "apiPaths": {
+      "categories": "/546-1",
+      "search": "/546-2",
+      "detail": "/546-3"
+    },
+    "qqL2Menu": "一级按钮 🏥 疾病查询 → cmd='疾病查询' 二级菜单（3 行 8 钮：3+3+2）",
+    "enterFalsePrefixes": ["查疾病 ", "疾病科室 ", "疾病详情 "],
+    "prefixAvoidFirstWord": "前缀刻意不用「疾病查询 」：replyCatalog._categoryCmd() 会退化首词，带参文本只会再次打开二级菜单",
+    "paginationParam": "官方 /546-2 的 page（每页最多 20 条），allPages / currentPage / allNum / maxResult 逐字回显",
+    "categoryIdParam": "官方 /546-2 的 typeId / subTypeId，取自 /546-1 真实返回的科目树",
+    "maxReplyChars": 1800,
+    "maxReplyCharsNote": "预留 64 字符给 pluginMessage.format() 的 label，超长回复经 QQ 桥接层后仍保留末尾医疗免责声明"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/546-1", "/546-2", "/546-3"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 8000,
+    "maxBytes": 262144,
+    "note": "官方 OpenAPI 3.0（market/546.yaml）逐字核实：鉴权 AppKeyAuth in=query appKey，无 secret / 无签名；546-1 无表单参数，546-2 支持 key / typeId / subTypeId / page，546-3 的 id 必填。三路径与菜谱 / 新闻 / 健康 / 解梦 / 诗词 / 黄历 / 号码吉凶 / 热搜 / 星座等共用同一份 showapiAppKey。v1.1.0 新增二级菜单、任意病名、官方真分页与科目 id 联动，网络路径白名单不变。"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "description": "claim 只认显式疾病意图；显式前缀 查疾病 / 疾病科目 / 疾病科室 / 疾病详情 支持任意参数，不受内置词表限制。三个 enter:false 按钮只填前缀，用户补参数后自己发送。"
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

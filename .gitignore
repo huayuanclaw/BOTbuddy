@@ -1,0 +1,21 @@
+# 敏感配置：真实凭证只放 .env，yaml 中全为 ${ENV} 占位
+.env
+*.env
+node_modules/
+dist/
+release/
+release-1.0/
+__pycache__/
+*.py[cod]
+*.log
+*.pid
+data/
+.data/
+.workbuddy/
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.ico
+*.webp
+*.psd

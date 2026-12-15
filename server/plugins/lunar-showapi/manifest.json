@@ -1,0 +1,56 @@
+{
+  "id": "lunar-showapi",
+  "name": "黄历查询",
+  "version": "1.1.0",
+  "apiVersion": 1,
+  "description": "提供黄历信息，辅助您规划日常生活和重要事宜，例如选择吉日、避免冲煞。一级菜单下设二级菜单，结果全部来自真实查询。",
+  "entry": "index.js",
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": true,
+    "label": "黄历查询",
+    "placeholder": "如：查黄历 / 查吉时 2026-02-11 / 吉神凶煞 明天 / 一日全览",
+    "examples": ["查黄历", "黄历 2026-02-11", "查吉时 2026-02-11", "吉神凶煞 明天", "一日全览 2026-02-11", "黄道吉日"],
+    "maxLength": 60
+  },
+  "output": {
+    "schema": "lunar/v1",
+    "fields": ["mode", "ymd", "paths", "lunar", "lunarExtraLines", "hours", "hourExtraKeys", "shensha", "shenshaExtraLines", "shenshaMissing", "gongli", "nongli", "shengxiao", "xingzuo", "ganzhi", "nayin", "zhishen", "zhiri", "chongsha", "yi", "ji", "jsyq", "xsyj", "pzbj", "tszf", "wxcy", "jieri", "jieqi24", "qixiang", "rulueli", "dizhi", "disclaimer", "truncated", "replyText"]
+  },
+  "capabilities": ["qq-l2-menu", "arbitrary-date", "three-endpoints", "all-in-one"],
+  "commands": ["黄历查询（进入二级菜单）", "查黄历 <任意日期>", "查吉时 <任意日期>", "吉神凶煞 <任意日期>", "一日全览 <任意日期> / 黄历全览", "黄道吉日 / 今日黄历 / 明天黄历"],
+  "config": {
+    "apiPaths": {
+      "lunar": "/856-2",
+      "jishi": "/856-3",
+      "shensha": "/856-4"
+    },
+    "dataSource": "showapi-856",
+    "qqL2Menu": "一级按钮 📅 黄历查询 → cmd='黄历查询' 二级菜单（3 行 8 钮：3+3+2）",
+    "enterFalsePrefixes": ["查黄历 ", "查吉时 ", "吉神凶煞 "],
+    "prefixAvoidFirstWord": "前缀刻意不用「黄历查询 」：replyCatalog._categoryCmd() 会退化首词，带参文本只会再次打开二级菜单",
+    "dateParam": "官方三个接入点的 ymd 均 required: true 且 in: query（格式 yyyyMMdd，支持 1901-01-01 起）；旧版误放 POST 表单，v1.1.0 修正",
+    "maxReplyChars": 1800,
+    "maxReplyCharsNote": "预留 64 字符给 pluginMessage.format() 的 label，超长回复经 QQ 桥接层后仍保留末尾民俗免责声明"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/856-2", "/856-3", "/856-4"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 6500,
+    "maxBytes": 524288,
+    "note": "官方 OpenAPI 3.0（market/856.yaml）逐字核实：鉴权 AppKeyAuth in=query appKey，无 secret / 无签名；/856-2 黄历、/856-3 吉时、/856-4 吉神凶煞的 ymd 均必填且 in:query。与主程序透传的 spec.query 对齐；域名 / 路径 / 协议 / 端口 / 超时 / 响应上限全部由主程序按本声明固定。与其余十者共用同一份 showapiAppKey。"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "description": "claim 只认显式黄历意图；查黄历 / 查吉时 / 吉神凶煞 / 一日全览 四种显式前缀支持任意日期，不受内置词表限制。三个 enter:false 按钮只填前缀，用户补日期后自己发送。"
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

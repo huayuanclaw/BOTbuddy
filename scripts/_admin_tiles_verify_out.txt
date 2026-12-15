@@ -1,0 +1,549 @@
+════ miniprogram/pages/admin/admin.wxml  ════
+  基准快照：2026-09-21T01-08-32-609Z_admin.wxml
+  行数：1040 → 1150
+  ── 删除的行（92 种）──
+    -[1] >{{item==='overview'?'概览':item==='users'?'用户':item==='bots'?'机器人':item==='commands'?'命令库':item==='mdmsg'?'📨Markdown':item==='syst
+    -[1] <view class="card-header"><view class="card-title"><view class="mi mi-wave mi-c-cyan"></view>数据统计</view></view>
+    -[1] <!-- 最近事件 -->
+    -[2] <text class="event-time">{{item._timeText||'--'}}</text>
+    -[1] <text class="event-type {{item.type||''}}">{{item.type||'event'}}</text>
+    -[1] <text class="event-desc">{{item.summary||item.message||'--'}}</text>
+    -[1] <view class="action-chip" bindtap="openMergeDialog">🔗 合并账号</view>
+    -[1] <view class="cmd-title-actions">
+    -[1] <view class="action-btn btn-teal btn-sm" bindtap="openExport">📤 数据导出</view>
+    -[1] <view class="action-btn btn-blue btn-sm" bindtap="addCustomCmd">+ 添加自定义命令</view>
+    -[1] <view class="action-btn btn-purple btn-sm" bindtap="importFromPlugin">📦 从插件导入</view>
+    -[1] <view class="action-btn btn-orange btn-sm" bindtap="openJsonImport">📋 从JSON导入</view>
+    -[1] <view class="action-btn btn-green btn-sm" bindtap="reloadCmdCatalog">🔄 刷新</view>
+    -[1] <view class="cmd-isolate-tip">⚙️ 此处编辑的命令将作为<strong>系统默认</strong>，保存后所有用户和机器人均使用此配置。普通用户在「命令库」页的修改仅影响个人覆盖，不会改动此处。</view>
+    -[1] <!-- 加载失败（阻断式：连本地镜像都不可用，列表确实无法渲染） -->
+    -[1] <text wx:if="{{!cmd.builtin}}" class="badge badge-purple">自定义</text>
+    -[1] <text class="event-type {{item.type||''}}">{{item.type||'log'}}</text>
+    -[1] <text class="event-desc">{{item.message||item.summary||'--'}}</text>
+    -[1] </picker>
+    -[1] <view class="md-refresh-btn" bindtap="refreshMdTargets">🔄 刷新目标</view>
+    -[1] <!-- 4 个动作按钮 -->
+    -[1] <view class="md-actions">
+    -[1] <view class="action-btn btn-green {{mdSending?'btn-disabled':''}}" bindtap="sendMd">📤 发送</view>
+    -[1] <view class="action-btn btn-teal {{mdUpdating?'btn-disabled':''}}" bindtap="updateSelectedMd">🔄 更新选中</view>
+    -[1] <view class="action-btn btn-orange {{mdEditing?'btn-disabled':''}}" bindtap="editMd">✏️ 编辑(撤回重发)</view>
+    -[1] <view class="action-btn btn-blue {{mdBroadcasting?'btn-disabled':''}}" bindtap="broadcastMd">📢 群发</view>
+    -[1] <view class="action-btn btn-teal btn-sm" bindtap="insertMdTplPreset">📋 插入模板</view>
+    -[1] <view class="md-row md-row-btns">
+    -[1] <view class="action-btn btn-gray btn-sm" bindtap="loadMdTpl">📥 加载</view>
+    -[1] <view class="action-btn btn-teal btn-sm {{cmdSaving?'btn-disabled':''}}" bindtap="saveMdTpl">💾 保存</view>
+    -[1] <view class="action-btn btn-red btn-sm" bindtap="deleteMdTpl">🗑 删除</view>
+    -[1] <text class="md-status md-status-{{mdTplStatusType}}" wx:if="{{mdTplStatus}}">{{mdTplStatus}}</text>
+    -[1] <view class="md-info-actions">
+    -[1] <view class="action-btn btn-info btn-xs" bindtap="copyMdContent">📋 复制 Markdown</view>
+    -[1] <view class="action-btn btn-info btn-xs" bindtap="copyMdKbJson">📋 复制键盘 JSON</view>
+    -[1] <view class="action-btn btn-info btn-xs" bindtap="copyMdAsCmdPkg">📦 复制为命令包</view>
+    -[1] <view class="action-btn btn-purple btn-xs" bindtap="simulateMdCall">🧪 模拟调用</view>
+    -[1] <view class="md-hint" style="flex:1 0 100%;">🖥️ 桌面端专属：「打开源码 / 复制装饰器」需读取 bot 源码，请在桌面端「口令管理」页使用</view>
+    -[1] <!-- 快捷下拉 + 插入按钮 -->
+    -[1] <view class="md-row md-row-btns" style="margin-top:14rpx">
+    -[1] <view class="action-btn btn-teal btn-sm" bindtap="showKbPreset">⚡ 快捷下拉</view>
+    -[1] <view class="action-btn btn-blue btn-sm" bindtap="showInsertMdBtn">➕ 插入按钮</view>
+    -[1] <view class="md-row-btns" style="margin:0">
+    -[1] <view class="action-btn btn-blue btn-xs" bindtap="addMdKbRow">➕ 添加一行</view>
+    -[1] <view class="action-btn btn-gray btn-xs" bindtap="_mdKbSyncToJson">🔄 从 JSON 同步</view>
+    -[1] <!-- ═══ 合并账号弹窗 ═══ -->
+    -[1] <view wx:if="{{mergeVisible}}" class="dialog-overlay" bindtap="closeMergeDialog">
+    -[1] <view class="dialog-box merge-dialog" catchtap="noop" catchtouchmove="noop">
+    -[1] <view class="dialog-title"><view class="mi mi-link mi-c-cyan"></view>合并账号</view>
+    -[1] <view class="dialog-desc">将多个源账号的数据合并到一个目标主账号。合并后源账号将不可登录，所有数据归属目标账号。</view>
+    -[1] <!-- 选择目标账号 -->
+    -[2] <view class="merge-section">
+    -[1] <text class="merge-label">① 目标主账号（保留）</text>
+    -[1] <picker mode="selector" range="{{mergeUserNames}}" range-key="label"
+    -[1] value="{{mergeTargetIdx}}" bindchange="onMergeTargetPick">
+    -[1] <view class="picker-display">{{mergeTargetLabel||'请选择目标账号'}}</view>
+    -[1] <!-- 选择源账号（多选） -->
+    -[1] <text class="merge-label">② 源账号（将被合并，勾选）</text>
+    -[1] <view class="source-list">
+    -[1] <view class="source-row {{item.disabled?'src-disabled':''}}"
+    -[1] wx:for="{{mergeSourceOptions}}" wx:key="userId"
+    -[1] data-index="{{index}}"
+    -[1] bindtap="toggleMergeSource">
+    -[1] <checkbox checked="{{item.checked}}" disabled="{{item.disabled}}" color="#4f46e5"
+    -[1] data-index="{{index}}" bindchange="toggleMergeSource" catchtap="noop"/>
+    -[1] <view class="source-info">
+    -[1] <text class="source-name">{{item.label}}</text>
+    -[1] <text class="source-detail">{{item.detail}}</text>
+    -[1] <text class="source-hint" wx:if="{{item.disabled}}">{{item.hint}}</text>
+    -[1] <text class="merge-hint" wx:if="{{mergeSourceChecked===0}}">至少选择一个源账号</text>
+    -[1] <!-- 操作按钮 -->
+    -[1] <view class="dialog-actions">
+    -[1] <view class="dialog-btn btn-cancel" bindtap="closeMergeDialog">取消</view>
+    -[1] <view class="dialog-btn {{merging||mergeSourceChecked===0?'btn-disabled':'btn-danger'}}"
+    -[1] bindtap="doMergeAccounts">{{merging?'合并中...':'确认合并'}}</view>
+    -[1] <!-- 合并结果 -->
+    -[1] <view class="merge-result {{mergeResultType}}" wx:if="{{mergeResult}}">
+    -[1] <text class="result-title">{{mergeResultTitle}}</text>
+    -[1] <view class="result-item" wx:for="{{mergeResult.migrated}}" wx:key="userId">
+    -[1] ✅ {{item.username||item.userId}} ({{item.loginType}})
+    -[1] <view class="result-item err" wx:for="{{mergeResult.errors}}" wx:key="userId">
+    -[1] ❌ {{item.reason}}
+    -[1] <view class="result-item skip" wx:for="{{mergeResult.skipped}}" wx:key="userId">
+    -[1] ⏭️ {{item.userId}} — {{item.reason}}
+    -[1] 粘贴桌面导出的「花园游戏插件-BOTbuddy可导入.json」内容，解析后批量写入系统默认命令库。
+    -[1] 登记 {{groupStats.total}} 条 · 去重后 {{groupStats.groupCount}} 个群<text
+    -[1] wx:if="{{groupStats.deadCount}}"> · 已失效 {{groupStats.deadCount}}</text><text
+    -[1] wx:if="{{groupStats.nameMissing}}"> · 群名未获取 {{groupStats.nameMissing}}</text><text
+    -[1] wx:if="{{groupStats.suspectCount}}"> · 异常记录 {{groupStats.suspectCount}}</text>
+    -[1] <text wx:if="{{item.suspect}}" class="group-tag tag-warn">异常记录</text>
+    -[1] <text wx:elif="{{item.nameHint}}" class="group-tag tag-warn">{{item.nameHint}}</text>
+    -[1] <text wx:elif="{{item.enabled===false}}" class="group-tag tag-muted">已停用</text>
+  ── 新增的行（163 种）──
+    +[29] </view>
+    +[1] <view class="card-header">
+    +[1] <view class="refresh-btn muted" wx:else>⏳</view>
+    +[1] </block>
+    +[1] <!-- 🚨 Tab 名映射用嵌套三元；'garden' 必须排在最后的兜底 '事件' 之前。
+    +[1] 'garden' 是跳转型入口（点它 navigateTo 花园子包管理页），不是页内面板。
+    +[1] ⚠️ 注释必须写在 <view> 标签**之外**：WXML 不允许标签属性区内出现注释，
+    +[1] 写进属性区会让整个开始标签解析失败 ⇒ 本页编译不出来 ⇒
+    +[1] 表现为「点击进入后台没反应/进不去」。由 verify-wxml-valid.js 锁死。 -->
+    +[1] >{{item==='overview'?'概览':item==='users'?'用户':item==='bots'?'机器人':item==='commands'?'命令库':item==='mdmsg'?'📨Markdown':item==='syst
+    +[1] <!-- 右上角标明数据范围：所有卡片均按「当前激活机器人」隔离（botAppId），
+    +[1] 这里把机器人昵称显式写出来，避免主人再把本 bot 的数字误当成全平台合计。
+    +[1] 文案由云函数 handleAdminStats 预计算成 stats.scopeText（WXML 不做拼接）。 -->
+    +[1] <view class="card-header"><view class="card-title"><view class="mi mi-wave mi-c-cyan"></view>数据统计</view><text class="card-sub stat
+    +[1] <!-- 🚨 3 列 × 2 行 = 6 个（整齐网格）。
+    +[1] 行数改动必须同步 admin.wxss 的 .quick-grid 与 .quick-btn 高度，
+    +[1] 并由 scripts/verify-admin-only-entries.js 锁死「按钮数 % 列数 === 0」。 -->
+    +[1] <!-- 🚨 AI 配置：个人主体小程序不可用（生成式 AI 需企业主体 + 算法备案），
+    +[1] 入口只允许出现在本页（后台管理），公开页面一律不得有跳转。 -->
+    +[1] <view class="quick-btn" bindtap="goAiConfig">
+    +[1] <view class="mi mi-pulse mi-c-cyan quick-icon"></view>
+    +[1] <text class="quick-text">AI 配置</text>
+    +[1] <!-- 🚨 花卉管理：原 Tab 栏「🌸花卉」迁入（Tab 栏去掉该项后仍可直达花园数据管理） -->
+    +[1] <view class="quick-btn" bindtap="goFlowerData">
+    +[1] <view class="mi mi-star mi-c-cyan quick-icon"></view>
+    +[1] <text class="quick-text">花卉管理</text>
+    +[1] <!-- 图片素材库（QQ 素材管理：上传/列表/发送/删除，仅后台可用，复用 bot_media 集合）。
+    +[1] 独立卡片而非 quick-btn：避免 quick-grid 按钮数 % 列数 不再是整数倍（守卫 B 组会拦截半行孤钮）。 -->
+    +[1] <view class="card mat-entry" bindtap="goMaterial">
+    +[1] <view class="mat-entry-ico">🖼️</view>
+    +[1] <view class="mat-entry-info">
+    +[1] <view class="mat-entry-title-row">
+    +[1] <text class="mat-entry-title">图片素材库</text>
+    +[1] <!-- 角标：本地素材数（matCount > 0 才显示）；点击进入素材页查看/管理 -->
+    +[1] <text class="mat-badge" wx:if="{{matCount > 0}}">{{matCount}}</text>
+    +[1] <text class="mat-entry-desc">预上传图片拿到 QQ 素材引用，在 Markdown 消息里内嵌复用</text>
+    +[1] <text class="mat-entry-arrow">›</text>
+    +[1] <!-- 最近事件：卡片式展示，类型/时间/主副标题分层，避免原始 type 与空 summary 看不懂 -->
+    +[2] <view class="event-main">
+    +[2] <view class="event-head">
+    +[2] <text class="event-badge {{item._typeClass}}">{{item._typeLabel}}</text>
+    +[2] <text class="event-relative">{{item._relativeTime}}</text>
+    +[2] <text class="event-title">{{item._title}}</text>
+    +[2] <text class="event-subtitle" wx:if="{{item._subtitle}}">{{item._subtitle}}</text>
+    +[2] <view class="event-time-col">
+    +[2] <text class="event-time-short">{{item._timeShort}}</text>
+    +[2] <text class="event-time-full">{{item._timeText}}</text>
+    +[1] <!-- 2026-10-06：移除「🔗 合并账号」。
+    +[1] 原因：① 合并是**破坏性、不可撤销**的高风险操作（源账号直接不可登录），
+    +[1] 放在用户列表顶栏一个不起眼的 chip 里太容易被误触；
+    +[1] ② 用户要的「增加管理员」**本来就已经有了** —— 每一行右侧的开关
+    +[1] （`toggleUserRole` → `admin/user_update`）就是干这个的，
+    +[1] 管理员身份也会如实显示成「管理员」徽章。
+    +[1] ⇒ 保留能力、去掉重复且危险的那个入口。 -->
+    +[1] <text class="user-sub">开关右侧即为「设为管理员」</text>
+    +[1] disabled="{{item.isWhitelistAdmin}}"
+    +[1] data-whitelist="{{item.isWhitelistAdmin}}"
+    +[1] <text class="whitelist-tag" wx:if="{{item.isWhitelistAdmin && item.userId!==currentUserId}}">白名单</text>
+    +[1] <!-- 命令库操作磁贴：与 control 页主控按钮同一视觉语言（图标色承载语义） -->
+    +[1] <view class="tile-grid cmds-tiles">
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="openExport">
+    +[1] <view class="tab-ico"><view class="mi mi-chart mi-c-cyan"></view></view>
+    +[1] <view class="tab-txt">数据导出</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="addCustomCmd">
+    +[3] <view class="tab-ico"><view class="mi mi-plus mi-c-info"></view></view>
+    +[1] <view class="tab-txt">添加自定义命令</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="importFromPlugin">
+    +[1] <view class="tab-ico"><view class="mi mi-cube mi-c-accent"></view></view>
+    +[1] <view class="tab-txt">从插件导入</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="openJsonImport">
+    +[1] <view class="tab-ico"><view class="mi mi-clip mi-c-warn"></view></view>
+    +[1] <view class="tab-txt">从JSON导入</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="reloadCmdCatalog">
+    +[1] <view class="tab-ico"><view class="mi mi-refresh mi-c-ok"></view></view>
+    +[1] <view class="tab-txt">刷新</view>
+    +[1] <view class="cmd-isolate-tip">⚙️ 此处编辑的命令将作为<text class="iso-em">系统默认</text>，保存后所有用户和机器人均使用此配置。普通用户在「命令库」页的修改仅影响个人覆盖，不会改动此处。</view>
+    +[1] <!-- 加载失败（阻断式：云端与本地缓存都不可用，列表确实无法渲染） -->
+    +[1] <text wx:if="{{!cmd.builtin}}" class="badge badge-accent">自定义</text>
+    +[1] <!-- ═══ 审计日志 Tab（P2：机器人增删/命令·菜单·面板变更/推送触发）═══ -->
+    +[1] <block wx:if="{{activeTab==='audit'}}">
+    +[1] <view class="card audit-card">
+    +[1] <view class="card-title"><view class="mi mi-clip mi-c-cyan"></view>操作审计日志</view>
+    +[1] <view class="refresh-btn" bindtap="loadAuditLogs" wx:if="{{!auditLoading}}">🔄</view>
+    +[1] <text class="form-hint">记录关键管理操作（机器人增删 / 命令·菜单·面板变更 / 手动推送）。仅平台管理员可见。</text>
+    +[1] <!-- 类别筛选 chips：全部/机器人/命令/菜单/面板/推送（6 项，与 _auditCat 口径一致） -->
+    +[1] <view class="audit-filters">
+    +[1] <view class="audit-chip {{auditFilter==='all'?'audit-chip-on':''}}" data-cat="all" bindtap="onAuditFilter">全部</view>
+    +[1] <view class="audit-chip {{auditFilter==='bot'?'audit-chip-on':''}}" data-cat="bot" bindtap="onAuditFilter">机器人</view>
+    +[1] <view class="audit-chip {{auditFilter==='command'?'audit-chip-on':''}}" data-cat="command" bindtap="onAuditFilter">命令</view>
+    +[1] <view class="audit-chip {{auditFilter==='menu'?'audit-chip-on':''}}" data-cat="menu" bindtap="onAuditFilter">菜单</view>
+    +[1] <view class="audit-chip {{auditFilter==='panel'?'audit-chip-on':''}}" data-cat="panel" bindtap="onAuditFilter">面板</view>
+    +[1] <view class="audit-chip {{auditFilter==='push'?'audit-chip-on':''}}" data-cat="push" bindtap="onAuditFilter">推送</view>
+    +[1] <view class="audit-list" wx:if="{{auditLogs.length > 0}}">
+    +[1] <view class="audit-row" wx:for="{{auditLogs}}" wx:key="_id">
+    +[1] <view class="audit-main">
+    +[1] <view class="audit-head">
+    +[1] <text class="audit-badge audit-cat-{{item._cat}}">{{item._actionLabel}}</text>
+    +[1] <text class="audit-time">{{item._timeText}}</text>
+    +[1] <text class="audit-detail" wx:if="{{item._detailText}}">{{item._detailText}}</text>
+    +[1] <text class="audit-scope" wx:if="{{item.botAppId}}">botAppId {{item.botAppId}}</text>
+    +[1] <view class="empty-hint" wx:elif="{{!auditLoading}}">
+    +[1] 暂无审计记录（关键管理操作发生后会记录于此）
+    +[1] <view class="md-refresh-btn" hover-class="md-refresh-press" hover-stay-time="80" bindtap="refreshMdTargets">
+    +[1] <view class="mi mi-refresh mi-c-info"></view><text>刷新目标</text>
+    +[1] <!-- 4 个动作按钮（磁贴族：与 control 页主控按钮同一视觉语言，执行中走 .is-busy 转圈） -->
+    +[3] <view class="tile-grid tile-grid-2 md-tiles">
+    +[1] <view class="tab-cell {{mdSending?'is-busy':''}}" hover-class="tab-cell-press" hover-stay-time="80" bindtap="sendMd">
+    +[1] <view class="tab-ico"><view class="mi mi-send mi-c-ok"></view></view>
+    +[1] <view class="tab-txt">发送</view>
+    +[1] <view class="tab-cell {{mdUpdating?'is-busy':''}}" hover-class="tab-cell-press" hover-stay-time="80" bindtap="updateSelectedMd">
+    +[1] <view class="tab-ico"><view class="mi mi-refresh mi-c-cyan"></view></view>
+    +[1] <view class="tab-txt">更新选中</view>
+    +[1] <view class="tab-cell {{mdEditing?'is-busy':''}}" hover-class="tab-cell-press" hover-stay-time="80" bindtap="editMd">
+    +[1] <view class="tab-ico"><view class="mi mi-undo mi-c-warn"></view></view>
+    +[1] <view class="tab-txt">编辑(撤回重发)</view>
+    +[1] <view class="tab-cell {{mdBroadcasting?'is-busy':''}}" hover-class="tab-cell-press" hover-stay-time="80" bindtap="broadcastMd">
+    +[1] <view class="tab-ico"><view class="mi mi-horn mi-c-info"></view></view>
+    +[1] <view class="tab-txt">群发</view>
+    +[1] <view class="md-inline-btn" hover-class="md-inline-press" hover-stay-time="80" bindtap="insertMdTplPreset">
+    +[1] <view class="mi mi-edit mi-c-cyan"></view>插入模板
+    +[1] <!-- 模板动作：磁贴族（保存中走 .is-busy 转圈并锁定点击） -->
+    +[1] <view class="tile-grid md-tiles">
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="loadMdTpl">
+    +[1] <view class="tab-ico"><view class="mi mi-inbox mi-c-cyan"></view></view>
+    +[1] <view class="tab-txt">加载</view>
+    +[1] <view class="tab-cell {{cmdSaving?'is-busy':''}}" hover-class="tab-cell-press" hover-stay-time="80" bindtap="saveMdTpl">
+    +[1] <view class="tab-ico"><view class="mi mi-check mi-c-ok"></view></view>
+    +[1] <view class="tab-txt">保存</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="deleteMdTpl">
+    +[1] <view class="tab-ico"><view class="mi mi-trash mi-c-err"></view></view>
+    +[1] <view class="tab-txt">删除</view>
+    +[1] <view class="md-status md-status-{{mdTplStatusType}}" wx:if="{{mdTplStatus}}">{{mdTplStatus}}</view>
+    +[1] <view class="tile-grid tile-grid-2 md-tiles md-info-tiles">
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="copyMdContent">
+    +[1] <view class="tab-ico"><view class="mi mi-clip mi-c-cyan"></view></view>
+    +[1] <view class="tab-txt">复制 Markdown</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="copyMdKbJson">
+    +[1] <view class="tab-ico"><view class="mi mi-key mi-c-info"></view></view>
+    +[1] <view class="tab-txt">复制键盘 JSON</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="copyMdAsCmdPkg">
+    +[1] <view class="tab-ico"><view class="mi mi-cube mi-c-warn"></view></view>
+    +[1] <view class="tab-txt">复制为命令包</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="simulateMdCall">
+    +[1] <view class="tab-ico"><view class="mi mi-play mi-c-accent"></view></view>
+    +[1] <view class="tab-txt">模拟调用</view>
+    +[1] <view class="md-hint">🖥️ 桌面端专属：「打开源码 / 复制装饰器」需读取 bot 源码，请在桌面端「口令管理」页使用</view>
+    +[1] <!-- 快捷下拉 + 插入按钮（磁贴族） -->
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="showKbPreset">
+    +[1] <view class="tab-ico"><view class="mi mi-list mi-c-cyan"></view></view>
+    +[1] <view class="tab-txt">快捷下拉</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="showInsertMdBtn">
+    +[1] <view class="tab-txt">插入按钮</view>
+    +[1] <!-- 键盘动作：磁贴族（独立成块，不塞进 .card-header，避免窄屏被标题挤压） -->
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="addMdKbRow">
+    +[1] <view class="tab-txt">添加一行</view>
+    +[1] <view class="tab-cell" hover-class="tab-cell-press" hover-stay-time="80" bindtap="_mdKbSyncToJson">
+    +[1] <view class="tab-ico"><view class="mi mi-refresh mi-c-warn"></view></view>
+    +[1] <view class="tab-txt">从 JSON 同步</view>
+    +[1] 粘贴桌面导出的「花园游戏插件-BOTbuddy 可导入.json」内容，解析后批量写入系统默认命令库。
+    +[1] 有效登记 {{groupStats.total}} 条 · 去重后 {{groupStats.groupCount}} 个群<text
+    +[1] wx:if="{{groupStats.ignoredCount}}"> · 已过滤 {{groupStats.ignoredCount}} 个（注销/停用/退群/异常）</text><text
+    +[1] wx:if="{{groupStats.nameMissing}}"> · 群名未获取 {{groupStats.nameMissing}}</text>
+    +[1] <text wx:if="{{item.nameHint}}" class="group-tag tag-warn">{{item.nameHint}}</text>
+
+════ miniprogram/pages/admin/admin.wxss  ════
+  基准快照：2026-09-21T01-08-32-668Z_admin.wxss
+  行数：1334 → 1419
+  ── 删除的行（104 种）──
+    -[1] background: #0d1117;
+    -[3] font-size: 26rpx;
+    -[2] border-radius: 12rpx;
+    -[1] font-weight: 600;
+    -[1] margin-bottom: 20rpx;
+    -[1] color: #e6edf3;
+    -[1] grid-template-columns: repeat(4, 1fr);
+    -[1] gap: 16rpx;
+    -[1] margin-bottom: 10rpx;
+    -[1] margin-top: 2rpx;
+    -[1] /* ── 快捷操作 ── */
+    -[1] padding: 28rpx 12rpx;
+    -[1] .quick-icon { width: 44rpx; height: 44rpx; margin-bottom: 10rpx; }
+    -[1] .quick-text { font-size: 22rpx; color: #c9d1d9; }
+    -[1] /* ── 事件列表 ── */
+    -[1] .event-list { max-height: 500rpx; overflow-y: auto; }
+    -[1] padding: 16rpx 0;
+    -[1] .event-time {
+    -[1] width: 160rpx;
+    -[1] .event-type {
+    -[1] padding: 2rpx 12rpx;
+    -[1] margin-right: 16rpx;
+    -[1] background: #1f2937;
+    -[1] .event-type.GROUP_ADD, .event-type.MEMBER_JOIN { background: rgba(35,134,54,0.15); color: #3fb950; }
+    -[1] .event-type.ERROR, .event-type.FAILED { background: rgba(218,54,51,0.15); color: #f85149; }
+    -[1] .event-type.C2C, .event-type.MESSAGE { background: rgba(88,166,255,0.15); color: #58a6ff; }
+    -[1] .event-desc {
+    -[2] flex: 1;
+    -[1] text-overflow: ellipsis;
+    -[1] .btn-purple { background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: #fff; }
+    -[1] .btn-purple:active { opacity: 0.85; }
+    -[3] border: 1px solid #30363d;
+    -[1] height: 76rpx;
+    -[1] line-height: 76rpx;
+    -[1] background: #21262d;
+    -[1] background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    -[2] display: block;
+    -[1] padding: 0 20rpx;
+    -[1] margin-top: 20rpx;
+    -[1] padding: 20rpx;
+    -[1] border-left: 6rpx solid;
+    -[1] line-height: 1.7;
+    -[1] overflow-y: auto;
+    -[1] /* 合并表单 */
+    -[1] .merge-section {
+    -[1] .merge-label {
+    -[1] .picker-display {
+    -[1] min-height: 76rpx;
+    -[1] white-space: nowrap;   /* 取值单行显示，避免窄容器下竖排折行 */
+    -[1] .picker-display-blue {
+    -[1] border-color: #3b82f6 !important;
+    -[1] color: #60a5fa !important;
+    -[1] .source-list {
+    -[1] max-height: 300rpx;
+    -[1] .source-row {
+    -[1] padding: 18rpx 16rpx;
+    -[1] .source-row:last-child { border-bottom: none; }
+    -[1] .source-row.src-disabled { opacity: 0.45; }
+    -[1] .source-info {
+    -[1] margin-left: 14rpx;
+    -[1] .source-name {
+    -[1] .source-detail {
+    -[1] .source-hint {
+    -[1] color: #d29922;
+    -[1] margin-left: 10rpx;
+    -[1] .merge-hint {
+    -[1] color: #f85149;
+    -[1] margin-top: 8rpx;
+    -[1] /* 弹窗按钮 */
+    -[1] .dialog-actions {
+    -[1] margin-top: 24rpx;
+    -[1] .dialog-btn {
+    -[1] padding: 18rpx 0;
+    -[1] .btn-cancel {
+    -[1] .btn-danger {
+    -[1] background: linear-gradient(135deg, #da3633, #b62324);
+    -[1] .btn-danger:active { opacity: 0.85; }
+    -[1] .btn-disabled {
+    -[1] color: #484f58;
+    -[1] /* 不用 pointer-events: none —— 让按钮始终可点，由 JS toast 提示 */
+    -[1] /* 合并结果 */
+    -[1] .merge-result {
+    -[1] .merge-result.success { background: rgba(35,134,54,0.08); border-color: #238636; }
+    -[1] .merge-result.error { background: rgba(248,81,73,0.08); border-color: #f85149; }
+    -[1] .merge-result.info { background: rgba(56,139,253,0.08); border-color: #388bfd; }
+    -[1] .result-title {
+    -[1] .result-item {
+    -[1] padding: 2rpx 0;
+    -[1] .result-item.err { color: #f85149; }
+    -[1] .result-item.skip { color: #d29922; }
+    -[1] /* ── 命令库管理样式 ── */
+    -[1] /* 命令库标题按钮组：独占整行 + 等宽 + 自动换行 */
+    -[1] min-width: 150rpx;        /* 容纳 5 个按钮文本的最小宽度 */
+    -[1] .cmd-isolate-tip strong { color: #f59e0b; }
+    -[1] .badge-purple { background: rgba(124,58,237,0.15); color: #a78bfa; }
+    -[1] .kb-type-cb { color: #a78bfa; background: rgba(124,58,237,0.1); }
+    -[1] padding: 16rpx; font-size: 26rpx; color: #e6edf3;
+    -[1] .md-refresh-btn { font-size: 24rpx; color: #58a6ff; padding: 14rpx 20rpx; border-radius: 8rpx; background: rgba(88,166,255,0.1); w
+    -[1] .md-actions { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 18rpx; }
+    -[1] .md-actions .action-btn { flex: 1; min-width: 160rpx; }
+    -[1] .md-row-btns { gap: 12rpx; }
+    -[1] .md-status { font-size: 22rpx; margin-left: 8rpx; }
+    -[1] .md-info-actions { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 8rpx; }
+    -[1] .kb-type-1 { color: #a78bfa; background: rgba(124,58,237,0.1); }
+  ── 新增的行（162 种）──
+    +[7] }
+    +[6] display: flex;
+    +[2] flex-direction: column;
+    +[3] align-items: center;
+    +[2] justify-content: center;
+    +[2] display: inline-block;
+    +[1] color: #8b949e;
+    +[1] border: 1px solid #21262d;
+    +[1] justify-content: space-between;
+    +[3] font-size: 22rpx;
+    +[1] border-radius: 14rpx;
+    +[2] font-size: 18rpx;
+    +[1] color: #58a6ff;
+    +[1] grid-template-columns: repeat(3, 1fr);
+    +[1] line-height: 1.2;
+    +[2] margin-top: 4rpx;
+    +[2] font-size: 20rpx;
+    +[3] color: #6e7681;
+    +[3] flex-shrink: 0;
+    +[2] font-weight: 500;
+    +[1] padding: 20rpx 0;
+    +[2] font-size: 36rpx;
+    +[1] line-height: 1.5;
+    +[1] flex-wrap: wrap;
+    +[4] gap: 12rpx;
+    +[1] padding: 8rpx 20rpx;
+    +[2] padding: 4rpx 14rpx;
+    +[1] padding: 2rpx 10rpx;
+    +[1] margin-bottom: 8rpx;
+    +[1] padding: 0 8rpx;
+    +[1] gap: 4rpx;
+    +[1] /* 卡片右上角「仅统计 XXX」：标明数据范围（所有统计均已按 botAppId 隔离）。
+    +[1] 不换行 + 省略号，避免长机器人昵称把左侧「数据统计」标题挤掉。 */
+    +[1] .stats-scope {
+    +[1] flex: none;
+    +[1] max-width: 320rpx;
+    +[1] text-align: right;
+    +[1] /* ── 快捷操作：3 列 × 2 行 = 6 个，两行等高（整齐网格）──
+    +[1] 🚨 列数必须与 admin.wxml 的 .quick-btn 数量成整数倍关系，
+    +[1] 否则末行会落下孤零零的半个按钮（历史 bug：4 列 + 5 个按钮）。
+    +[1] 由 scripts/verify-admin-only-entries.js 锁死「按钮数 % 3 === 0」。 */
+    +[1] height: 148rpx;          /* 固定高度 ⇒ 两行严格等高，文字单行不再撑破 */
+    +[1] .quick-icon { width: 44rpx; height: 44rpx; margin-bottom: 10rpx; flex: none; }
+    +[1] .quick-text {
+    +[1] white-space: nowrap;     /* 3 列宽度有限，「机器人管理」5 字必须单行不折行 */
+    +[1] /* ── 图片素材库入口卡片（独立卡片，非 quick-btn，保持网格按钮数 % 列数 = 整数倍）── */
+    +[1] .mat-entry {
+    +[2] gap: 20rpx;
+    +[1] padding: 24rpx 28rpx;
+    +[1] .mat-entry:active { background: #1c2128; }
+    +[1] .mat-entry-ico {
+    +[1] width: 64rpx;
+    +[1] height: 64rpx;
+    +[1] .mat-entry-info {
+    +[1] .mat-entry-title-row {
+    +[1] /* 素材数量角标：红底白字小圆角，仅 matCount>0 出现（WXML 控制） */
+    +[1] .mat-badge {
+    +[1] min-width: 36rpx;
+    +[1] height: 36rpx;
+    +[1] padding: 0 12rpx;
+    +[1] border-radius: 18rpx;
+    +[1] background: #da3633;
+    +[1] line-height: 36rpx;
+    +[1] box-shadow: 0 0 10rpx rgba(218,54,51,0.4);
+    +[1] .mat-entry-title {
+    +[1] .mat-entry-desc {
+    +[1] .mat-entry-arrow {
+    +[1] /* ── 事件列表（卡片式：标签+相对时间 / 主标题 / 副标题 / 完整时间）── */
+    +[1] .event-list { max-height: 720rpx; overflow-y: auto; }
+    +[1] align-items: flex-start;
+    +[1] padding: 22rpx 0;
+    +[1] .event-main { flex: 1; min-width: 0; }
+    +[1] .event-head {
+    +[1] .event-badge {
+    +[1] .event-relative {
+    +[1] .event-title {
+    +[2] line-height: 1.4;
+    +[1] margin-bottom: 6rpx;
+    +[2] word-break: break-all;
+    +[1] .event-subtitle {
+    +[1] .event-time-col {
+    +[1] align-items: flex-end;
+    +[1] width: 144rpx;
+    +[1] .event-time-short {
+    +[1] .event-time-full {
+    +[1] /* 事件类型色 */
+    +[1] .event-badge.type-default { background: #21262d; color: #9ca3af; }
+    +[1] .event-badge.type-add { background: rgba(35,134,54,0.16); color: #3fb950; }
+    +[1] .event-badge.type-remove { background: rgba(218,54,51,0.16); color: #f85149; }
+    +[1] .event-badge.type-bot-add { background: rgba(31,111,235,0.16); color: #58a6ff; }
+    +[1] .event-badge.type-bot-del { background: rgba(210,153,34,0.16); color: #d29922; }
+    +[1] .event-badge.type-msg-on { background: rgba(35,134,54,0.16); color: #3fb950; }
+    +[1] .event-badge.type-msg-off { background: rgba(110,118,129,0.16); color: #8b949e; }
+    +[1] .event-badge.type-msg-send { background: rgba(88,166,255,0.16); color: #58a6ff; }
+    +[1] .event-badge.type-error { background: rgba(218,54,51,0.16); color: #f85149; }
+    +[1] .btn-accent { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; }
+    +[1] .btn-accent:active { opacity: 0.85; }
+    +[1] background: linear-gradient(135deg, #4f46e5, #2563eb);
+    +[1] /* 白名单超级管理员标记（平台根账号，界面不可取消） */
+    +[1] .whitelist-tag {
+    +[1] color: #fbbf24;
+    +[1] border: 1rpx solid rgba(245, 158, 11, 0.4);
+    +[1] background: rgba(120, 72, 10, 0.25);
+    +[1] margin-left: 8rpx;
+    +[1] /* 命令库标题按钮组：独占整行 + 等宽 + 自动换行
+    +[1] ⚠️ 仍被 JSON 导入弹窗（解析校验）与导出预览弹窗复用，勿删；
+    +[1] 命令库主卡片已改用 .tile-grid 磁贴族，不再依赖本组。 */
+    +[1] min-width: 150rpx;        /* 容纳按钮文本的最小宽度 */
+    +[1] /* 命令库操作磁贴：复用全局 .tile-grid/.tab-cell 磁贴族，此处只补与下方提示框的间距 */
+    +[1] .cmds-tiles { margin-bottom: 20rpx; }
+    +[1] .cmd-isolate-tip .iso-em { color: #f59e0b; font-weight: 600; }
+    +[1] .badge-accent { background: rgba(56, 189, 248,0.15); color: #7dd3fc; }
+    +[1] .kb-type-cb { color: #7dd3fc; background: rgba(56, 189, 248,0.1); }
+    +[1] /* 🚨 单行 input 必须有显式高度：父 .md-field 是 align-items:center，不会 stretch；
+    +[1] 无高度时回落原生默认高(≈1.4em = 36rpx)，再被竖向 padding 16rpx×2 吃光
+    +[1] ⇒ 内容区只剩 ~4rpx，文字必然压在上下边框上。
+    +[1] 68rpx = 原生默认高(36.4) + 原竖向 padding(32) ⇒ 视觉体量不变，内容区不再被吃光。
+    +[1] 同时与同行的 .md-picker（view，天然 68rpx）保持一致。 */
+    +[1] padding: 0 16rpx; height: 68rpx; line-height: 68rpx;
+    +[1] font-size: 26rpx; color: #e6edf3;
+    +[1] /* 内联中性深色按钮（与磁贴同语言，不破原单行布局）：刷新目标 / 插入模板 */
+    +[1] .md-refresh-btn,
+    +[1] .md-inline-btn {
+    +[1] display: inline-flex; align-items: center; gap: 8rpx;
+    +[1] padding: 12rpx 18rpx; border-radius: 14rpx; box-sizing: border-box;
+    +[1] background: rgba(30, 41, 59, 0.86);
+    +[1] border: 1rpx solid rgba(100, 130, 170, 0.18);
+    +[1] font-size: 24rpx; color: #9fb2c9; white-space: nowrap;
+    +[1] transition: background 0.18s ease, border-color 0.18s ease;
+    +[1] .md-refresh-press,
+    +[1] .md-inline-press { transform: scale(0.97); opacity: 0.9; }
+    +[1] /* Markdown 动作磁贴：保留原有 18rpx 上间距 */
+    +[1] .md-tiles { margin-top: 18rpx; }
+    +[1] .md-status { font-size: 22rpx; margin: 12rpx 0 0 8rpx; }
+    +[1] .md-info-tiles { margin-top: 12rpx; }
+    +[1] .kb-type-1 { color: #7dd3fc; background: rgba(56, 189, 248,0.1); }
+    +[1] /* ═══ 操作审计日志（P2，admin_audit_logs）═══ */
+    +[1] .audit-card { margin-bottom: 20rpx; }
+    +[1] .audit-filters {
+    +[1] margin: 16rpx 0 8rpx;
+    +[1] .audit-chip {
+    +[1] border-radius: 999rpx;
+    +[1] border: 1rpx solid #30363d;
+    +[1] .audit-chip-on {
+    +[1] background: rgba(31, 111, 235, 0.18);
+    +[1] border-color: rgba(31, 111, 235, 0.5);
+    +[1] .audit-list { margin-top: 8rpx; }
+    +[1] .audit-row {
+    +[1] .audit-row:last-child { border-bottom: none; }
+    +[1] .audit-main { flex: 1; min-width: 0; }
+    +[1] .audit-head {
+    +[1] .audit-badge {
+    +[1] /* 类别配色（与事件徽标同色系：绿=新增类/红=删除类/蓝=机器人/紫=面板/橙=推送） */
+    +[1] .audit-badge.audit-cat-bot { background: rgba(31, 111, 235, 0.16); color: #58a6ff; }
+    +[1] .audit-badge.audit-cat-command { background: rgba(35, 134, 54, 0.16); color: #3fb950; }
+    +[1] .audit-badge.audit-cat-menu { background: rgba(187, 128, 9, 0.16); color: #d29922; }
+    +[1] .audit-badge.audit-cat-panel { background: rgba(163, 113, 247, 0.16); color: #bc8cff; }
+    +[1] .audit-badge.audit-cat-push { background: rgba(219, 109, 40, 0.16); color: #f0883e; }
+    +[1] .audit-badge.audit-cat-other { background: #21262d; color: #9ca3af; }
+    +[1] .audit-time {
+    +[1] .audit-detail {
+    +[1] .audit-scope {
+
+════ bindtap 覆盖检查 ════
+  OK   addCustomCmd
+  OK   broadcastMd
+  OK   editMd
+  OK   importFromPlugin
+  OK   openExport
+  OK   openJsonImport
+  OK   reloadCmdCatalog
+  OK   sendMd
+  OK   updateSelectedMd
+  → 全部命中 admin.js
+
+════ 失效类引用检查 ════
+  cmd-title-actions：wxml 引用 2 处，wxss 定义 3 条
+  md-actions：wxml 引用 0 处，wxss 定义 0 条
+  btn-disabled：wxml 引用 2 处，wxss 定义 0 条

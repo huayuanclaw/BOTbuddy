@@ -1,0 +1,88 @@
+{
+  "id": "hotwords-showapi",
+  "name": "网络搜索热词排行",
+  "version": "1.0.0",
+  "builtin": true,
+  "apiVersion": 1,
+  "description": "ShowAPI 313：每日更新两次的分类热门搜索词汇榜。313-1 真调分类清单，313-2 按 tab / category / country 真调热词榜，字段全部逐字来自上游，不内置任何热词语料。",
+  "entry": "index.js",
+  "input": {
+    "type": "text",
+    "param": "query",
+    "required": true,
+    "label": "热词指令",
+    "placeholder": "如：热词分类 / 热词榜 realtime / 热词榜 novel 子类=都市",
+    "examples": [
+      "热词分类",
+      "热词榜 realtime",
+      "热词榜 novel",
+      "热词榜 novel 子类=都市",
+      "热词榜 realtime 地区=中国"
+    ],
+    "maxLength": 60
+  },
+  "output": {
+    "schema": "hotwords/v1",
+    "fields": ["mode", "tab", "category", "country", "total", "items", "summary", "sources", "replyText"],
+    "cardCover": false
+  },
+  "capabilities": ["ranking", "category-query", "structured-result", "remote-api", "credential-required", "qq-claim", "two-endpoints"],
+  "commands": [
+    {
+      "name": "热词分类",
+      "description": "真调 /313-1（零业务参数），取回上游 ret[] 的 tab 与 category 子类别清单",
+      "example": "热词分类"
+    },
+    {
+      "name": "热词榜 <tab>",
+      "description": "真调 /313-2，tab 为必填英文主分类字符串，来自 /313-1 的真实返回值",
+      "example": "热词榜 realtime"
+    },
+    {
+      "name": "热词榜 <tab> 子类=<汉字>",
+      "description": "可选 category 参数，汉字子类别",
+      "example": "热词榜 novel 子类=都市"
+    },
+    {
+      "name": "热词榜 <tab> 地区=<汉字>",
+      "description": "可选 country 参数，汉字地区；并非所有分类都支持",
+      "example": "热词榜 realtime 地区=中国"
+    }
+  ],
+  "config": {
+    "apiPaths": ["/313-1", "/313-2"],
+    "dataSource": "showapi-313",
+    "officialParams": "/313-1 无业务参数（post.parameters: []，requestBody schema 无 properties）；/313-2 业务参数全部在 requestBody(application/x-www-form-urlencoded)：tab(必填，英文主分类字符串) / category(可选，汉字子类别) / country(可选，汉字地区)",
+    "officialBody": "/313-1 → showapi_res_body.{ ret:[{ tab, category:string[] }], ret_code }；/313-2 → showapi_res_body.{ list:[{ level, name, num, trend }], ret_code }",
+    "notQueryParams": "313 的 tab / category / country 在 requestBody 表单体里，不是在 URL query 里；插件一律走 form，绝不误放 query（与 2219 的 sx/needTomorrow/needMonth 恰好相反）。AppKey 鉴权才在 query 的 appKey。",
+    "noFabricatedParams": "官方未公布完整 tab 枚举，文档里的 realtime / novel / star / game 只是示例值；分类清单必须真调 /313-1 获取，插件不内置、不硬编码、不推断 tab 列表。「每日更新两次」是上游语料更新频率，本地不缓存、不内置任何热词。",
+    "countryDocGap": "/313-2 的 description 提到「可调用分类查询看分类中是否有 country 列表」，但 /313-1 的 OpenAPI 返回 schema 只声明 tab 与 category 两个字段。插件对 country 只做 Array.isArray 容错逐字展示（上游真给才显示），不伪造结构、不声称官方一定有此字段。",
+    "noAmbiguity": "category 与 country 都是自由汉字串，官方无区分标记；插件强制使用「子类=」「地区=」显式前缀，绝不按位置猜第三个 token 的含义。tab 必填，缺省只给引导、绝不默认 realtime。",
+    "failClosed": "缺凭据 / 系统级 showapi_res_code 非 0 / 业务 ret_code 非 0 / ret 或 list 为空 / 网络失败 / 受控 HTTP 通道缺失，一律逐字回错误，绝不用演示热词兜底",
+    "maxReplyChars": "1800（按整行累加截断，尾部来源声明一字不丢）"
+  },
+  "network": {
+    "enabled": true,
+    "host": "route.showapi.com",
+    "allowHosts": ["route.showapi.com"],
+    "allowPaths": ["/313-1", "/313-2"],
+    "credential": "showapiAppKey",
+    "timeoutMs": 10000,
+    "maxBytes": 262144,
+    "note": "只调用官方 313 的两个固定接入点。/313-1 官方 x-read-timeout=5s，/313-2 官方 x-read-timeout=10s，统一取 10000ms 覆盖两者。AppKey 由主程序从 plugin_credentials 注入 query 参数 appKey（AppKeyAuth in=query），插件拿不到明文。与 recipe-showapi / news-showapi / hotsearch-showapi 等既有在线插件共用同一 showapiAppKey，填一次即可全部使用。"
+  },
+  "qq": {
+    "enabled": true,
+    "claim": true,
+    "trigger": "hotwords-intent",
+    "description": "只认「热词分类 / 热词榜 <tab> / 热词 <tab>」显式前缀，绝不认领「热搜 / 热榜」（留给既有 hotsearch-showapi 3628-1 与 news-showapi）；对菜谱 / 新闻 / 星座 / 黄历 / 生肖 / 毒鸡汤 / 藏头诗等业务词全部让位，绝不劫持聊天"
+  },
+  "assets": {
+    "dir": "assets",
+    "placeholder": "placeholder.svg"
+  },
+  "resources": {
+    "assets": "assets",
+    "data": "data"
+  }
+}

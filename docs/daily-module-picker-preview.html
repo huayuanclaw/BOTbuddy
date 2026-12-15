@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>定时任务页 · 早报模块选择器：改造前 / 改造后</title>
+<style>
+  body { margin: 0; padding: 28px 24px 40px; background: #f5f7fa; color: #1f2937;
+         font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  .lead { font-size: 13px; color: #6b7280; margin: 0 0 24px; line-height: 1.7; }
+  .lead code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .cols { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .col > .cap { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .col.before > .cap { color: #9ca3af; }
+  .col.after > .cap { color: #7c3aed; }
+
+  /* 弹窗内容区等比还原：真实弹窗 width 86%（≤640rpx）、padding 32rpx、内宽 ≈288px @375 屏 */
+  .modal { width: 288px; padding: 16px; box-sizing: content-box; border-radius: 14px;
+           background: #14142a; border: 1px solid rgba(255,255,255,.06);
+           color: #f0f6ff; box-shadow: 0 10px 30px rgba(15,23,42,.18); }
+
+  /* ══════ 改造前：只有一层淡紫底 + 1rpx 淡描边，深色里几乎看不出选中 ══════ */
+  .old-label { display: block; font-size: 12px; color: #f0f6ff; font-weight: 500; margin-bottom: 5px; }
+  .old-cat { display: block; font-size: 10.5px; color: #64748b; margin-bottom: 4px; }
+  .old-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px; margin-bottom: 7px; }
+  .old-cell { display: flex; flex-direction: column; align-items: center; justify-content: center;
+              padding: 6px 2px; border-radius: 6px; background: rgba(255,255,255,.04);
+              border: 1px solid rgba(255,255,255,.07); }
+  .old-cell.on { background: rgba(139,92,246,.18); border-color: rgba(139,92,246,.55); }
+  .old-ico { font-size: 14px; line-height: 1.2; }
+  .old-txt { font-size: 9px; color: #94a3b8; margin-top: 2px; text-align: center; }
+  .old-cell.on .old-txt { color: #fff; }
+  .hint { font-size: 11px; color: #9ca3af; margin-top: 14px; line-height: 1.7; }
+  .hint b { color: #6d28d9; }
+
+  /* ══════ 改造后：分类 Tab + 紫实底 + 3rpx 紫描边 + 右上角 ✓ 角标 ══════ */
+  .dm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+  .dm-head .f-label { font-size: 12px; color: #f0f6ff; font-weight: 500; }
+  .dm-count { flex-shrink: 0; font-size: 11px; font-weight: 600; color: #a78bfa; }
+  .dm-tabs { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px; margin-bottom: 7px; }
+  .dm-tab { padding: 6px 0; border-radius: 15px; font-size: 11px; color: #9fb0c8;
+            background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+            text-align: center; }
+  .dm-tab.active { color: #fff; font-weight: 600; border-color: transparent;
+                   background: linear-gradient(135deg,#8b5cf6,#6366f1); box-shadow: 0 2px 7px rgba(139,92,246,.32); }
+  .dm-cat { margin-bottom: 5px; }
+  .dm-cat-label { display: block; font-size: 10px; color: #64748b; margin: 3px 0; }
+  .dm-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; padding: 4px 4px 0; }
+  .dm-item { position: relative; padding: 8px 3px; border-radius: 8px; background: rgba(255,255,255,.04);
+             border: 1.5px solid transparent; text-align: center; }
+  .dm-item.checked { background: rgba(139,92,246,.14); border-color: #8b5cf6; }
+  .dm-ico { display: block; font-size: 17px; line-height: 1.25; }
+  .dm-name { display: block; font-size: 10px; color: #cbd5e1; margin-top: 2px; }
+  .dm-item.checked .dm-name { color: #fff; }
+  .dm-check { position: absolute; top: -4px; right: -4px; width: 17px; height: 17px; line-height: 17px;
+              border-radius: 50%; background: #8b5cf6; color: #fff; font-size: 10px; text-align: center;
+              box-shadow: 0 1px 4px rgba(139,92,246,.5); }
+</style>
+</head>
+<body>
+  <h1>定时任务页 ·「每日早报」模块选择器 —— 改造前 / 改造后</h1>
+  <p class="lead">
+    改动文件：<code>miniprogram/pages/tasks/tasks.wxml</code> / <code>tasks.wxss</code> / <code>tasks.js</code>。
+    按 375px 屏宽、1rpx = 0.5px 等比还原（弹窗内宽 ≈288px）。这是<b>静态还原示意</b>，真机请在微信开发者工具里确认。
+  </p>
+
+  <div class="cols">
+    <div class="col before">
+      <div class="cap">改造前（只有淡紫底，看不出选了什么）</div>
+      <div class="modal">
+        <span class="old-label">早报模块（已选 4 个）</span>
+        <span class="old-cat">基础</span>
+        <div class="old-grid">
+          <div class="old-cell on"><span class="old-ico">📅</span><span class="old-txt">日期农历</span></div>
+          <div class="old-cell on"><span class="old-ico">🌞</span><span class="old-txt">早安问候</span></div>
+          <div class="old-cell on"><span class="old-ico">🌤️</span><span class="old-txt">天气</span></div>
+          <div class="old-cell"><span class="old-ico">⏰</span><span class="old-txt">倒计时</span></div>
+        </div>
+        <span class="old-cat">人文</span>
+        <div class="old-grid">
+          <div class="old-cell on"><span class="old-ico">💬</span><span class="old-txt">每日一言</span></div>
+          <div class="old-cell"><span class="old-ico">📜</span><span class="old-txt">每日诗词</span></div>
+          <div class="old-cell"><span class="old-ico">🔤</span><span class="old-txt">每日成语</span></div>
+          <div class="old-cell"><span class="old-ico">🔡</span><span class="old-txt">每日英语</span></div>
+        </div>
+        <span class="old-cat">资讯</span>
+        <div class="old-grid">
+          <div class="old-cell"><span class="old-ico">📰</span><span class="old-txt">今日要闻</span></div>
+          <div class="old-cell"><span class="old-ico">📚</span><span class="old-txt">历史上的今天</span></div>
+          <div class="old-cell"><span class="old-ico">🧠</span><span class="old-txt">每日冷知识</span></div>
+          <div class="old-cell"><span class="old-ico">😂</span><span class="old-txt">每日段子</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col after">
+      <div class="cap">改造后（紫实底 + ✓ 角标 + 分类 Tab）</div>
+      <div class="modal">
+        <div class="dm-head">
+          <span class="f-label">早报模块</span>
+          <span class="dm-count">已选 4 个</span>
+        </div>
+        <div class="dm-tabs">
+          <div class="dm-tab active">全部</div>
+          <div class="dm-tab">基础</div>
+          <div class="dm-tab">人文</div>
+          <div class="dm-tab">资讯</div>
+          <div class="dm-tab">娱乐</div>
+          <div class="dm-tab">工具</div>
+          <div class="dm-tab">生活</div>
+          <div class="dm-tab">花卉</div>
+        </div>
+        <div class="dm-cat">
+          <span class="dm-cat-label">基础</span>
+          <div class="dm-grid">
+            <div class="dm-item checked"><span class="dm-ico">📅</span><span class="dm-name">日期农历</span><span class="dm-check">✓</span></div>
+            <div class="dm-item checked"><span class="dm-ico">🌞</span><span class="dm-name">早安问候</span><span class="dm-check">✓</span></div>
+            <div class="dm-item checked"><span class="dm-ico">🌤️</span><span class="dm-name">天气</span><span class="dm-check">✓</span></div>
+            <div class="dm-item"><span class="dm-ico">⏰</span><span class="dm-name">倒计时</span></div>
+          </div>
+        </div>
+        <div class="dm-cat">
+          <span class="dm-cat-label">人文</span>
+          <div class="dm-grid">
+            <div class="dm-item checked"><span class="dm-ico">💬</span><span class="dm-name">每日一言</span><span class="dm-check">✓</span></div>
+            <div class="dm-item"><span class="dm-ico">📜</span><span class="dm-name">每日诗词</span></div>
+            <div class="dm-item"><span class="dm-ico">🔤</span><span class="dm-name">每日成语</span></div>
+            <div class="dm-item"><span class="dm-ico">🔡</span><span class="dm-name">每日英语</span></div>
+          </div>
+        </div>
+        <div class="dm-cat">
+          <span class="dm-cat-label">资讯</span>
+          <div class="dm-grid">
+            <div class="dm-item"><span class="dm-ico">📰</span><span class="dm-name">今日要闻</span></div>
+            <div class="dm-item"><span class="dm-ico">📚</span><span class="dm-name">历史上的今天</span></div>
+            <div class="dm-item"><span class="dm-ico">🧠</span><span class="dm-name">每日冷知识</span></div>
+            <div class="dm-item"><span class="dm-ico">😂</span><span class="dm-name">每日段子</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="hint">
+        选中项现在是：<b>紫实底 + 1.5px（3rpx）紫描边 + 右上角 ✓ 角标 + 文字提亮</b>；
+        顶部多了 8 个分类 Tab（全部/基础/人文/资讯/娱乐/工具/生活/花卉），点 Tab 只筛展示、<b>不影响已勾选</b>。
+      </p>
+    </div>
+  </div>
+</body>
+</html>

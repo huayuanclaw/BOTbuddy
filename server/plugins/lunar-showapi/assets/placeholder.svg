@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+  <rect width="480" height="300" fill="#f5efe3"/>
+  <rect x="28" y="24" width="424" height="252" rx="12" fill="#fffdf8" stroke="#cfc4b1" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="176" y="88" width="128" height="92" rx="8" fill="none" stroke="#b9ac97" stroke-width="3"/>
+  <path d="M240 104 v60 M212 132 h56" stroke="#d9cdb9" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="240" cy="132" r="6" fill="#d9cdb9"/>
+  <text x="240" y="222" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="20" fill="#7a6c58">暂无黄历配图</text>
+  <text x="240" y="248" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="13" fill="#9a8b74">已使用随插件提供的占位图 · 黄历内容以文字为主</text>
+</svg>
