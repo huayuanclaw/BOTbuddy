@@ -152,9 +152,23 @@ const fakeAppOk = {
     const core = loadCJS(js)
     const st = core.normalizeOrbState({ expanded: true, floating: 1, bubble: 'yes' })
     ok(st.expanded === true && st.floating === false && st.bubble === false, 'normalizeOrbState 真跑：非布尔回 false')
-    const infoOk = core.buildOrbInfo({ ok: true, data: { pendingEvents: 3 } }, { ok: true, data: { nickname: 'BOT' } })
+    // mybot/check 真实结构（server/src/actions/settings.js）：{ hasBot, activeBot:{nickname,appId}, totalBots }
+    const infoOk = core.buildOrbInfo({ ok: true, data: { pendingEvents: 3 } },
+      { ok: true, data: { hasBot: true, activeBot: { nickname: 'BOT', appId: '1903408736' }, totalBots: 1 } })
     ok(infoOk.pending === 3 && infoOk.botName === 'BOT' && /3 项待办/.test(infoOk.summary),
-      'buildOrbInfo 真跑：真值正确生成为人话摘要')
+      'buildOrbInfo 真跑：真值正确生成为人话摘要（机器人名取 activeBot.nickname）')
+    // 回归：已配置机器人但顶层无 nickname（真实返回就是这样），不能再误报「未配置」
+    const infoConfigured = core.buildOrbInfo({ ok: true, data: {} },
+      { ok: true, data: { hasBot: true, activeBot: { nickname: '花园助手', appId: '1903408736' }, totalBots: 1 } })
+    ok(infoConfigured.botName === '花园助手',
+      'buildOrbInfo 回归：服务端真实结构下已配置机器人正确显示昵称（修复"已配置却显示未配置"）')
+    const infoAppIdFallback = core.buildOrbInfo({ ok: true, data: {} },
+      { ok: true, data: { hasBot: true, activeBot: { nickname: '', appId: '1903408736' } } })
+    ok(infoAppIdFallback.botName === '1903408736',
+      'buildOrbInfo 兜底：有机器人但没昵称时回落 AppID，不误报未配置')
+    const infoNoBot = core.buildOrbInfo({ ok: true, data: {} },
+      { ok: true, data: { hasBot: false, activeBot: null, totalBots: 0 } })
+    ok(infoNoBot.botName === '', 'buildOrbInfo 真跑：确实没配置时保持未配置')
     const infoFail = core.buildOrbInfo({ ok: false }, { ok: false })
     ok(infoFail.ok === false && infoFail.pending === null && /无法获取/.test(infoFail.summary),
       'buildOrbInfo 真跑：后端失败 → 缺省文案，不编造数字')
@@ -227,6 +241,10 @@ const fakeAppOk = {
   const hasNoFabricate = (s) => /pending === null \? '待办事件数暂不可用'/.test(s)
   ok(hasNoFabricate(orbCoreSrc) && !hasNoFabricate("return { pending: pending || 0 }"),
     '不编造检测器：把缺省改成 || 0 必须被抓到')
+  // 机器人名必须从 activeBot.nickname 取；改回顶层 nickname（旧 bug）必须被抓到
+  const hasActiveBotName = (s) => /bc\.activeBot[\s\S]{0,120}active\.nickname[\s\S]{0,120}botName/.test(s)
+  ok(hasActiveBotName(orbCoreSrc) && !hasActiveBotName("const botName = bc.nickname || ''"),
+    '机器人名检测器：改回顶层 nickname（已配置却显示未配置的旧 bug）必须被抓到')
   const hasNewFields = (s) => /launchItems/.test(s) && /executableWillLaunchAtLogin/.test(s)
   ok(hasNewFields(autoSrc), '新版字段检测器：autoLaunch 当前源码命中')
   ok(!hasNewFields("return read.openAtLogin === true"),

@@ -7,6 +7,10 @@ const { pathToFileURL } = require('url')
 // 桌面增强：偏好读写 + 开机自启封装（都在裸 Node 可真跑，守卫会测）
 const deskPrefs = require('./deskPrefs')
 const autoLaunch = require('./autoLaunch')
+// 桌面机器人小宠：常驻无边框小窗 + 本地状态机（纯函数真源，见 electron/petCore.js）
+const petCore = require('./petCore')
+// 花友游戏桌面小窗：窗口状态真源（visible/pos/size），玩法数据在后端 garden_runtime_state
+const gardenWinCore = require('./gardenWinCore')
 // 🚨 打包改造：必须在 require('./backend') 之前安装路径环境变量。
 // backend.js 在 require 时就按 env 固化 ROOT/DATA/SERVER（见 backend.js:17-25），
 // 晚于此行注入会导致打包态仍按仓库相对路径找 server → 安装后起不来。
@@ -29,6 +33,8 @@ let mainWindow = null
 let tray = null
 let distWatcher = null
 let orbWindow = null          // 气泡悬浮球 / 信息浮窗：同一个无边框窗口的两种尺寸形态
+let petWindow = null          // 机器人小宠：常驻桌面的无边框小窗（球态 / 面板态两种尺寸）
+let gardenWindow = null       // 花友游戏：常驻桌面的花园小窗（?win=garden，与 /garden 页同源）
 let loginWindow = null        // 未登录时的紧凑登录小窗（frameless / 透明 / 无菜单）
 let authLoggedIn = false      // 主进程侧的登录态镜像；真源仍是渲染层 localStorage 的 session_token
 let authToken = ''            // 登录成功时前端交来的票据，用于给新建主窗口兜底注入
@@ -133,6 +139,159 @@ function applyBubble(enabled) {
   if (enabled) createOrb()
   else if (orbAlive()) orbWindow.hide()
   notifyOrbState()
+}
+
+// ── 机器人小宠：常驻桌面窗口（2026-12-16）─────────────────────────────
+// 独立于悬浮球：位置/状态存 pet-state.json（userData），默认常驻显示。
+// 球态紧凑、面板态展开；拖拽由渲染层 mouse + IPC 增量平移，坐标主进程钳制。
+const PET_BALL = { width: 112, height: 126 }
+const PET_PANEL = { width: 300, height: 408 }
+function petFile() { return path.join(app.getPath('userData'), petCore.STATE_FILE) }
+function readPet() { return petCore.loadPetState(petFile(), fs, path, Date.now()) }
+function writePet(data) { return petCore.savePetState(petFile(), data, fs, path) }
+function petAlive() { return !!petWindow && !petWindow.isDestroyed() }
+function petGuard(event) {
+  return !!petWindow && !petWindow.isDestroyed() && event.sender === petWindow.webContents
+}
+function notifyPet() {
+  if (!petAlive()) return
+  try { petWindow.webContents.send('pet/state', readPet().data) } catch (e) {}
+}
+// 小宠可见性变更广播：设置页开关 / 悬浮球快捷按钮 / 托盘 / 面板收进托盘都会走到这里。
+// 只发信号，各端自行回读 pet/visible 真源，避免跨窗口传脏数据（与 garden/changed 同范式）。
+function notifyPetVisible() {
+  const at = Date.now()
+  try { if (windowAlive() && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('pet/visible-changed', { at }) } catch (e) {}
+  try { if (orbAlive()) orbWindow.webContents.send('pet/visible-changed', { at }) } catch (e) {}
+  try { if (petAlive()) petWindow.webContents.send('pet/visible-changed', { at }) } catch (e) {}
+}
+function petGeometry(state) {
+  const p = state || readPet().data
+  return p.expanded ? PET_PANEL : PET_BALL
+}
+function syncPetGeometry(state) {
+  if (!petAlive()) return
+  const p = state || readPet().data
+  const size = petGeometry(p)
+  const wa = workArea()
+  const pos = petCore.clampPetPos({
+    x: p.pos ? p.pos.x : undefined,
+    y: p.pos ? p.pos.y : undefined,
+    w: size.width, h: size.height
+  }, wa)
+  petWindow.setSize(size.width, size.height, false)
+  petWindow.setPosition(pos.x, pos.y)
+}
+
+/** 创建小宠常驻窗；已存在则纠正几何并显示。visible=false 时只隐藏不销毁。 */
+function createPet() {
+  const loaded = readPet()
+  if (!loaded.ok) console.warn('[pet] ' + loaded.reason)
+  const p = loaded.data
+  if (!p.visible) { if (petAlive()) petWindow.hide(); return }
+  if (petAlive()) { syncPetGeometry(p); petWindow.show(); notifyPet(); return }
+
+  petWindow = new BrowserWindow({
+    width: PET_BALL.width, height: PET_BALL.height,
+    minWidth: 112, minHeight: 126,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,             // 拖拽由渲染层 mouse + IPC setPosition 精确控制
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    fullscreenable: false,
+    backgroundColor: '#00000000',
+    icon: appIconPath(),
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: path.join(__dirname, 'preload.js')
+    }
+  })
+  const petHtml = path.join(__dirname, '../dist/index.html')
+  if (DEV_SERVER_URL) petWindow.loadURL(DEV_SERVER_URL + '?win=pet')
+  else petWindow.loadFile(petHtml, { query: { win: 'pet' } })
+  petWindow.setAlwaysOnTop(true, 'screen-saver')
+  syncPetGeometry(p)
+  petWindow.once('ready-to-show', () => { if (petAlive()) { petWindow.show(); notifyPet() } })
+  petWindow.on('closed', () => { petWindow = null })
+}
+
+/** 显示/隐藏小宠（托盘、面板按钮共用）；隐藏只改 visible 不销毁窗口。 */
+function applyPetVisible(visible) {
+  const loaded = readPet()
+  const p = loaded.data
+  p.visible = !!visible
+  const saved = writePet(p)
+  if (visible) createPet()
+  else if (petAlive()) petWindow.hide()
+  notifyPet()
+  if (saved.ok) notifyPetVisible()
+  return saved
+}
+
+// ── 花友游戏桌面小窗（2026-12-16）────────────────────────────────────────
+// 与 /garden 软件内页共用同一个 GardenGame 组件与后端 gardenGame/* 真源；
+// 这里只管窗口形态（visible / 几何 / 托盘开关），不碰花园数据。
+function gardenFile() { return path.join(app.getPath('userData'), gardenWinCore.STATE_FILE) }
+function readGardenWin() { return gardenWinCore.loadState(gardenFile(), fs, path, Date.now()) }
+function writeGardenWin(data) { return gardenWinCore.saveState(gardenFile(), data, fs, path) }
+function gardenAlive() { return !!gardenWindow && !gardenWindow.isDestroyed() }
+function gardenGuard(event) {
+  return !!gardenWindow && !gardenWindow.isDestroyed() && event.sender === gardenWindow.webContents
+}
+function syncGardenGeometry(state) {
+  if (!gardenAlive()) return
+  const g = state || readGardenWin().data
+  const size = g.size || gardenWinCore.DEFAULT_SIZE
+  const pos = gardenWinCore.clampGardenPos(g.pos, workArea(), size)
+  gardenWindow.setSize(size.width, size.height, false)
+  gardenWindow.setPosition(pos.x, pos.y)
+}
+
+/** 创建花园常驻小窗；已存在则纠正几何并显示。visible=false 时只隐藏不销毁。 */
+function createGarden() {
+  const loaded = readGardenWin()
+  if (!loaded.ok) console.warn('[garden-win] ' + loaded.reason)
+  const g = loaded.data
+  if (!g.visible) { if (gardenAlive()) gardenWindow.hide(); return }
+  if (gardenAlive()) { syncGardenGeometry(g); gardenWindow.show(); return }
+  gardenWindow = new BrowserWindow({
+    width: g.size.width, height: g.size.height,
+    minWidth: gardenWinCore.MIN_W, minHeight: gardenWinCore.MIN_H,
+    frame: false,
+    transparent: true,
+    resizable: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    fullscreenable: false,
+    backgroundColor: '#00000000',
+    icon: appIconPath(),
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: path.join(__dirname, 'preload.js')
+    }
+  })
+  const gardenHtml = path.join(__dirname, '../dist/index.html')
+  if (DEV_SERVER_URL) gardenWindow.loadURL(DEV_SERVER_URL + '?win=garden')
+  else gardenWindow.loadFile(gardenHtml, { query: { win: 'garden' } })
+  gardenWindow.setAlwaysOnTop(true, 'screen-saver')
+  syncGardenGeometry(g)
+  gardenWindow.once('ready-to-show', () => { if (gardenAlive()) gardenWindow.show() })
+  gardenWindow.on('closed', () => { gardenWindow = null })
+}
+
+/** 显示/隐藏花园小窗（托盘、设置页、软件内页共用）；隐藏只改 visible 不销毁。 */
+function applyGardenVisible(visible) {
+  const loaded = readGardenWin()
+  const g = loaded.data
+  g.visible = !!visible
+  const saved = writeGardenWin(g)
+  if (visible) createGarden()
+  else if (gardenAlive()) gardenWindow.hide()
+  return saved
 }
 
 // ── 登录小窗（2026-12-10 用户口径）──────────────────────────────────────
@@ -353,6 +512,12 @@ else {
     const deskLoad = readPrefs()
     if (!deskLoad.ok) console.warn('[desk] ' + deskLoad.reason)
     if (deskLoad.data.bubble) createOrb()
+    // 机器人小宠：默认常驻显示（visible 存于 pet-state.json，只有用户主动关闭才不显示）。
+    // 放在后端就绪之后，保证小宠面板若读状态也不受后端未起影响（本地状态机不依赖后端）。
+    createPet()
+    // 花友花园小窗：默认常驻显示（visible 存于 garden-window-state.json，只有用户主动关闭才不显示）。
+    // 与机器人小宠一样启动即在桌面；花园数据仍在后端，本地状态机只管窗口显隐 / 位置。
+    createGarden()
     backend.startWatch()
     startupUpdateCheck()
     setupUiHotReload()
@@ -555,6 +720,22 @@ function createTray() {
           const saved = writePrefs(next)
           if (!saved.ok) return
           applyBubble(next.bubble)
+        }
+      },
+      {
+        label: '显示 / 隐藏机器人小宠',
+        click: () => {
+          const visible = !readPet().data.visible
+          const saved = applyPetVisible(visible)
+          if (!saved.ok) console.warn('[pet] 切换显示失败：' + saved.reason)
+        }
+      },
+      {
+        label: '显示 / 隐藏花友花园',
+        click: () => {
+          const visible = !readGardenWin().data.visible
+          const saved = applyGardenVisible(visible)
+          if (!saved.ok) console.warn('[garden-win] 切换显示失败：' + saved.reason)
         }
       },
       { label: '重新加载界面', click: () => {
@@ -1258,10 +1439,149 @@ ipcMain.handle('orb/navigate', async (event, payload) => {
   } catch (e) { return { ok: false, reason: String((e && e.message) || e) } }
 })
 
+// 设置页 / 悬浮球的小宠快捷开关：真源仍是 pet-state.json 的 visible，
+// 与托盘菜单走同一个 applyPetVisible（写盘 + 显示/隐藏窗口）。
+// 这一对通道放行主窗口与悬浮球（deskGuard）；pet/* 那套只放行小宠自己的窗口，两者不可混用。
+ipcMain.handle('pet/visible', async (event) => {
+  if (!deskGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const loaded = readPet()
+  return { ok: loaded.ok, visible: !!loaded.data.visible, reason: loaded.reason }
+})
+
+ipcMain.handle('pet/show', async (event, payload) => {
+  if (!deskGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const visible = !!(payload && payload.visible)
+  const saved = applyPetVisible(visible)
+  if (!saved.ok) return { ok: false, reason: saved.reason, visible: !visible }
+  return { ok: true, visible: !!saved.data.visible }
+})
+
+// ── 机器人小宠 IPC：只有小宠自己的渲染进程可调用（来源校验 fail-closed）──
+// 状态计算全在 petCore 纯函数里，主进程只做落盘与窗口几何，渲染层传来的只有动作名/增量。
+ipcMain.handle('pet/state', async (event) => {
+  if (!petGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const loaded = readPet()
+  return { ok: loaded.ok, state: loaded.data, reason: loaded.reason }
+})
+
+ipcMain.handle('pet/act', async (event, payload) => {
+  if (!petGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const kind = String((payload && payload.kind) || '')
+  const outcome = String((payload && payload.outcome) || '')
+  const loaded = readPet()
+  const res = petCore.applyAction(loaded.data, kind, { outcome: outcome })
+  if (!res.ok) return res
+  const saved = writePet(res.state)
+  if (!saved.ok) return { ok: false, reason: '动作已算出但未能保存：' + saved.reason }
+  notifyPet()
+  return { ok: true, state: saved.data, delta: res.delta, leveledUp: res.leveledUp, level: res.level, mood: res.mood }
+})
+
+// 拖拽：只接受小宠自己的渲染层；收相对位移，坐标钳制在工作区后落盘。
+ipcMain.handle('pet/move', async (event, delta) => {
+  if (!petGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const loaded = readPet()
+  const p = loaded.data
+  const size = petGeometry(p)
+  const cur = petWindow.getPosition()
+  const dx = delta && isFinite(delta.dx) ? delta.dx : 0
+  const dy = delta && isFinite(delta.dy) ? delta.dy : 0
+  const clamped = petCore.clampPetPos({ x: cur[0] + dx, y: cur[1] + dy, w: size.width, h: size.height }, workArea())
+  petWindow.setPosition(clamped.x, clamped.y)
+  p.pos = clamped
+  writePet(p)
+  return { ok: true, pos: clamped }
+})
+
+// 球态 / 面板态切换：不重建窗口，只改尺寸并落盘（避免闪屏丢动画）。
+ipcMain.handle('pet/toggle', async (event) => {
+  if (!petGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const loaded = readPet()
+  const p = loaded.data
+  p.expanded = !p.expanded
+  const saved = writePet(p)
+  if (!saved.ok) return { ok: false, reason: saved.reason }
+  syncPetGeometry(saved.data)
+  notifyPet()
+  return { ok: true, expanded: p.expanded }
+})
+
+// 面板内「收进托盘」：关 visible + 隐藏窗口；托盘菜单可再显示。
+ipcMain.handle('pet/close', async (event) => {
+  if (!petGuard(event)) return { ok: false, reason: '非法调用来源' }
+  applyPetVisible(false)
+  return { ok: true }
+})
+
+// 重命名：只改名字，数值不碰（与群宠物改名同口径）。
+ipcMain.handle('pet/rename', async (event, payload) => {
+  if (!petGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const name = String((payload && payload.name) || '').trim()
+  if (!name) return { ok: false, reason: '名字不能为空' }
+  if (name.length > petCore.NAME_MAX) return { ok: false, reason: '名字最多 ' + petCore.NAME_MAX + ' 个字' }
+  const loaded = readPet()
+  const p = loaded.data
+  p.name = name
+  const saved = writePet(p)
+  if (!saved.ok) return { ok: false, reason: saved.reason }
+  notifyPet()
+  return { ok: true, name: name }
+})
+
+// ── 花友花园小窗 IPC ────────────────────────────────────────────────────
+// visible 读写：主窗口（设置页 / 软件内页）与花园小窗自己都可调（deskGuard 放行主窗 / 悬浮球，
+// gardenGuard 放行花园窗自己）；fail-closed 拒绝其它来源。
+function gardenSourceGuard(event) {
+  return deskGuard(event) || gardenGuard(event)
+}
+ipcMain.handle('garden/visible', async (event) => {
+  if (!gardenSourceGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const loaded = readGardenWin()
+  return { ok: loaded.ok, visible: !!loaded.data.visible, reason: loaded.reason }
+})
+ipcMain.handle('garden/show', async (event, payload) => {
+  if (!gardenSourceGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const visible = !!(payload && payload.visible)
+  const saved = applyGardenVisible(visible)
+  if (!saved.ok) return { ok: false, reason: saved.reason, visible: !visible }
+  return { ok: true, visible: !!saved.data.visible }
+})
+// 拖拽：只接受花园小窗自己的渲染层；收相对位移，坐标钳制后落盘。
+ipcMain.handle('garden/move', async (event, delta) => {
+  if (!gardenGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const g = readGardenWin().data
+  const cur = gardenWindow.getPosition()
+  const dx = delta && isFinite(delta.dx) ? delta.dx : 0
+  const dy = delta && isFinite(delta.dy) ? delta.dy : 0
+  const pos = gardenWinCore.clampGardenPos(
+    { x: cur[0] + dx, y: cur[1] + dy }, workArea(), g.size)
+  gardenWindow.setPosition(pos.x, pos.y)
+  g.pos = pos
+  writeGardenWin(g)
+  return { ok: true, pos }
+})
+// 小窗标题栏 ✕：只隐藏，不销毁（与 small pet 关闭同口径）
+ipcMain.handle('garden/close', async (event) => {
+  if (!gardenGuard(event)) return { ok: false, reason: '非法调用来源' }
+  applyGardenVisible(false)
+  return { ok: true }
+})
+// 数据变更广播：软件内页 / 小窗任一端写操作后调用，主进程把「刷新花园」转发给所有同源窗口。
+// 真源在后端 gardenGame/*，这里只发信号（不带数据），各端收到后自行回读，避免跨窗口传脏数据。
+ipcMain.handle('garden/changed', async (event) => {
+  if (!gardenSourceGuard(event)) return { ok: false, reason: '非法调用来源' }
+  const at = Date.now()
+  try { if (windowAlive() && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('garden/changed', { at }) } catch (e) {}
+  try { if (gardenAlive()) gardenWindow.webContents.send('garden/changed', { at }) } catch (e) {}
+  return { ok: true, at }
+})
+
 app.on('before-quit', () => {
   backend.stopWatch()
   if (distWatcher) distWatcher.stop()
   if (orbAlive()) orbWindow.destroy()
+  if (petAlive()) petWindow.destroy()
+  if (gardenAlive()) gardenWindow.destroy()
   if (cardAlive()) closeCardWindow('应用退出')
 })
 

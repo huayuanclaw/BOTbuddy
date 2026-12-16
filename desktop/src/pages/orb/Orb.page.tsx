@@ -18,6 +18,8 @@ export function OrbPage() {
   const [state, setState] = useState<OrbState>({ expanded: false, floating: true, bubble: true })
   const [info, setInfo] = useState<OrbInfo>({ ok: false, pending: null, botName: '', summary: '正在获取信息…' })
   const [busy, setBusy] = useState(false)
+  // 小宠可见性：真源在主进程 pet-state.json，与设置页 / 托盘同源，回读失败默认隐藏不编造。
+  const [petVisible, setPetVisible] = useState(false)
   const drag = useRef<{ sx: number; sy: number; moved: boolean } | null>(null)
 
   // 拉取重要信息：两个 action 独立容错，任一失败都只降级对应字段。
@@ -38,9 +40,19 @@ export function OrbPage() {
     a.deskState && a.deskState().then((r: any) => {
       if (alive && r && r.ok) setState(normalizeOrbState(r.prefs))
     }).catch(() => {})
+    // 小宠可见性：真源回读 + 跨窗口订阅 + 轮询兜底（设置页/托盘切换后按钮态同步）
+    const reloadPet = () => {
+      a.petVisible && a.petVisible().then((r: any) => {
+        if (alive && r && r.ok) setPetVisible(!!r.visible)
+      }).catch(() => {})
+    }
+    reloadPet()
+    let offPet: (() => void) | null = null
+    if (typeof a.onPetVisibleChanged === 'function') offPet = a.onPetVisibleChanged(reloadPet)
     loadInfo()
     const timer = setInterval(loadInfo, 60000)
-    return () => { alive = false; if (off) off(); clearInterval(timer) }
+    const petTimer = setInterval(reloadPet, 8000)
+    return () => { alive = false; if (off) off(); if (offPet) offPet(); clearInterval(timer); clearInterval(petTimer) }
   }, [])
 
   useEffect(() => { if (state.expanded) loadInfo() }, [state.expanded])
@@ -84,6 +96,17 @@ export function OrbPage() {
     if (a.orbClose) await a.orbClose()
   }
 
+  // 一键显示 / 隐藏机器人小宠：写完用主进程回执校正，失败不本地乐观更新。
+  const togglePet = async () => {
+    const a = api()
+    if (!a.petShow) return
+    const next = !petVisible
+    try {
+      const r = await a.petShow(next)
+      if (r && r.ok) setPetVisible(!!r.visible)
+    } catch (e) { /* 写失败保留原显示 */ }
+  }
+
   // 收起态：圆形气泡球，可拖拽，点击展开
   if (!state.expanded) {
     return (
@@ -121,6 +144,11 @@ export function OrbPage() {
               <span>{s.label}</span>
             </button>
           ))}
+          <button className={'orb-shortcut' + (petVisible ? ' on' : '')} onClick={togglePet}
+            title="一键显示 / 隐藏桌面机器人小宠" aria-pressed={petVisible}>
+            <Icon name="bot" size={18} />
+            <span>{petVisible ? '隐藏小宠' : '显示小宠'}</span>
+          </button>
         </div>
       </div>
       <div className="orb-foot"><span className="meta">拖动标题栏可移动 · 点击箭头收起</span></div>

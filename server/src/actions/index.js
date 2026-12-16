@@ -110,6 +110,12 @@ require('./security').regAll(reg)
 // 当前机器人的 AppID/AppSecret 由 index.js 的 withBotCredential 绑定。
 require('./officialInfo').regAll(reg)
 
+// ── 桌面花友游戏（garden/* + gardenGame/*）：复用 localRuntime 花园真源 ──
+// 未绑定时主人维度 botAppId|u:<uid>（隔离）；绑定真实 QQ openid 后走 botAppId|<openid>，
+// 与 QQ 花园同一条记录（同源）；绑定关系由 garden/openidBind* 管理。均不进 PUBLIC，
+// 登录 + 激活机器人门控。
+require('./gardenGame').regAll(reg)
+
 // 无需登录的 action 白名单
 // auth/logout 也要在这里：token 可能已过期，被鉴权层挡掉就等于「退不出去」；只作废调用方自己那张票。
 // 🚨 找回三 action 必须在这里：登录页是未登录态，只注册 handler 不进 PUBLIC 会被入口 401 挡掉

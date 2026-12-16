@@ -51,6 +51,11 @@ import { GroupToolDetailPage } from '@/pages/group/GroupToolDetail.page'
 import { ContentPage } from '@/pages/content/Content.page'
 // 桌面增强：气泡悬浮球 / 信息浮窗（?win=orb 独立窗口，不加载整站路由）
 import { OrbPage } from '@/pages/orb/Orb.page'
+// 桌面机器人小宠（?win=pet 常驻无边框窗口，不加载整站路由）
+import { PetPage } from '@/pages/pet/Pet.page'
+// 花友游戏：软件内主页面 + 桌面常驻小窗（?win=garden，不加载整站路由）
+import { GardenPage } from '@/pages/garden/Garden.page'
+import { GardenMiniPage } from '@/pages/garden/GardenMini.page'
 
 // 注册路由（P1：group/subscribe/admin；P2：channel/media/c2c；P3：control/commands/settings/profile/plugins；
 // P4：tasks/wordfilter/menu/logs/envcheck/services + 个人中心三个子页）
@@ -104,6 +109,8 @@ registerRoute('/group/tools', GroupToolsPage)
 registerRoute('/group/tool', GroupToolDetailPage)
 // P9：内容不再只存在于源码常量里，/content 可直接编辑保存并即时作用于 QQ 回复
 registerRoute('/content', ContentPage)
+// 花友游戏：接后端 gardenGame/*（与 QQ 花园同一套 localRuntime 真源）
+registerRoute('/garden', GardenPage)
 
 // 悬浮球是独立无边框窗口，走轻量渲染树；绝不能加载整站路由与侧栏。
 // 判定以 URL query 为准（主进程 loadFile 时注入 win=orb），浏览器预览不带该参数。
@@ -112,7 +119,23 @@ const isOrbWindow = (() => {
   catch (e) { return false }
 })()
 
-if (isOrbWindow) {
+// 机器人小宠：与小悬浮球并列的独立常驻窗口，同样不加载整站路由与侧栏。
+const isPetWindow = (() => {
+  try { return new URLSearchParams((location && location.search) || '').get('win') === 'pet' }
+  catch (e) { return false }
+})()
+
+// 花友游戏桌面小窗：独立常驻无边框窗口，不加载整站路由与侧栏。
+const isGardenWindow = (() => {
+  try { return new URLSearchParams((location && location.search) || '').get('win') === 'garden' }
+  catch (e) { return false }
+})()
+
+if (isGardenWindow) {
+  ReactDOM.createRoot(document.getElementById('root')!).render(<GardenMiniPage />)
+} else if (isPetWindow) {
+  ReactDOM.createRoot(document.getElementById('root')!).render(<PetPage />)
+} else if (isOrbWindow) {
   ReactDOM.createRoot(document.getElementById('root')!).render(<OrbPage />)
 } else {
   ReactDOM.createRoot(document.getElementById('root')!).render(<App />)

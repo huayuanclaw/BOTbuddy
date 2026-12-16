@@ -19,3 +19,9 @@ data/
 *.ico
 *.webp
 *.psd
+
+# ── 花友游戏 5 阶段真图：构建必需，精确放行（其余图片仍排除）──
+!desktop/public/
+!desktop/public/flowers/
+!desktop/public/flowers/**/*.jpg
+!desktop/public/flowers/**/*.png

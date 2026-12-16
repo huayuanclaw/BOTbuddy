@@ -115,6 +115,42 @@ contextBridge.exposeInMainWorld('botApi', {
     ipcRenderer.on('orb/state', listener)
     return () => ipcRenderer.removeListener('orb/state', listener)
   },
+  // ── 机器人小宠专用（仅小宠窗口自己的渲染进程会被主进程放行）────────────────
+  petState: () => ipcRenderer.invoke('pet/state'),
+  petAct: (kind, outcome) => ipcRenderer.invoke('pet/act', { kind, outcome }),
+  petMove: (delta) => ipcRenderer.invoke('pet/move', delta),
+  petToggle: () => ipcRenderer.invoke('pet/toggle'),
+  petClose: () => ipcRenderer.invoke('pet/close'),
+  petRename: (name) => ipcRenderer.invoke('pet/rename', { name }),
+  // 小宠可见性：主窗口（设置页）与悬浮球共用；主进程走 deskGuard，不与 pet/* 混用
+  petVisible: () => ipcRenderer.invoke('pet/visible'),
+  petShow: (visible) => ipcRenderer.invoke('pet/show', { visible: !!visible }),
+  // 小宠可见性变更订阅：设置页 / 悬浮球 / 托盘任一处切换后，各端回读 pet/visible 真源
+  onPetVisibleChanged: (cb) => {
+    if (typeof cb !== 'function') return () => {}
+    const listener = (_e, payload) => cb(payload)
+    ipcRenderer.on('pet/visible-changed', listener)
+    return () => ipcRenderer.removeListener('pet/visible-changed', listener)
+  },
+  // 花友花园小窗：visible 读写（主窗口/设置页/软件内页 + 花园窗自己），拖拽位移，隐藏
+  gardenVisible: () => ipcRenderer.invoke('garden/visible'),
+  gardenShow: (visible) => ipcRenderer.invoke('garden/show', { visible: !!visible }),
+  gardenMove: (delta) => ipcRenderer.invoke('garden/move', delta),
+  gardenClose: () => ipcRenderer.invoke('garden/close'),
+  // 花园数据变更广播：任一端写操作后通知主进程，由主进程转发给主窗口 + 小窗，双端同源
+  gardenChanged: () => ipcRenderer.invoke('garden/changed'),
+  onGardenChanged: (cb) => {
+    if (typeof cb !== 'function') return () => {}
+    const listener = (_e, payload) => cb(payload)
+    ipcRenderer.on('garden/changed', listener)
+    return () => ipcRenderer.removeListener('garden/changed', listener)
+  },
+  onPetState: (cb) => {
+    if (typeof cb !== 'function') return () => {}
+    const listener = (_e, payload) => cb(payload)
+    ipcRenderer.on('pet/state', listener)
+    return () => ipcRenderer.removeListener('pet/state', listener)
+  },
   // ── 应用内更新（无业务服务器：清单来自软件平台静态托管）──────────────────
   // 所有通道主进程都校验调用方是主窗口；安装信息一律主进程重新拉清单，渲染层传不得指定包路径。
   updateCheck: () => ipcRenderer.invoke('update/check'),

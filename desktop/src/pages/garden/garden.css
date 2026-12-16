@@ -1,0 +1,265 @@
+/* 花友游戏 · 软件内页 /garden 与桌面小窗 ?win=garden 共用 */
+/* ── 护眼模式：低饱和豆绿/雾蓝灰，降低高明度刺眼感、正文用实色不依赖 opacity ──
+   只覆盖花园局部 CSS 变量，不污染 global.css 的全局主题；
+   dark 主题下改用深色护眼配方（墨绿灰底 + 柔和浅绿字）。 */
+.garden-root {
+  --g-bg: #e9efe9;          /* 护眼豆沙灰绿 */
+  --g-bg-2: #e2eae2;
+  --g-card: #f7faf6;        /* 柔白，不是纯白 */
+  --g-card-2: #f1f6ef;
+  --g-ink: #26362b;         /* 深墨绿正文：对比清晰但不刺眼 */
+  --g-ink-2: #4a5c50;       /* 次级正文：实色，不用 opacity 糊掉 */
+  --g-line: #cddacd;
+  --g-line-soft: rgba(46, 74, 52, .10);
+  --g-green: #5c8f6b;       /* 低饱和护眼绿 */
+  --g-green-d: #487a58;
+  --g-green-wash: rgba(92, 143, 107, .14);
+  --g-clay: #b9826b;        /* 低饱和陶土（签到/强调），替代刺眼橙红 */
+  --g-honey: #b39a5e;       /* 低饱和麦黄（等级/进度） */
+  position: relative;
+  min-height: 100%;
+  padding: 16px 18px 28px;
+  color: var(--g-ink);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(150, 196, 168, .16), transparent 42%),
+    radial-gradient(circle at 88% 8%, rgba(150, 180, 205, .13), transparent 46%),
+    var(--g-bg);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+:root[data-theme="dark"] .garden-root,
+:root.dark .garden-root {
+  --g-bg: #1b2620;
+  --g-bg-2: #1e2c24;
+  --g-card: #22312a;
+  --g-card-2: #26362e;
+  --g-ink: #d9e7dc;
+  --g-ink-2: #aec3b4;
+  --g-line: #385044;
+  --g-line-soft: rgba(210, 235, 218, .10);
+  --g-green: #7fb492;
+  --g-green-d: #96c9a8;
+  --g-green-wash: rgba(127, 180, 146, .16);
+  --g-clay: #c99d88;
+  --g-honey: #cbb878;
+}
+.garden-mini { padding: 10px 12px 16px; }
+
+.garden-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.garden-title { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+.garden-mini .garden-title { font-size: 16px; }
+.garden-title-ico { font-size: 24px; }
+.garden-wallet { display: flex; gap: 8px; flex-wrap: wrap; }
+.garden-wallet span {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: var(--g-card); border: 1px solid var(--g-line-soft); color: var(--g-ink-2);
+}
+.garden-show-desk {
+  cursor: pointer; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+  color: #fff; background: var(--g-green); border: 1px solid var(--g-green);
+}
+.garden-show-desk:hover { filter: brightness(1.05); }
+
+.garden-profile {
+  display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 12px 14px;
+  border-radius: var(--radius); background: var(--g-card); border: 1px solid var(--g-line-soft);
+}
+.garden-avatar {
+  width: 46px; height: 46px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+  background: linear-gradient(145deg, #cfe2ce, #b6d2bb); border: 2px solid var(--g-card);
+  overflow: hidden; object-fit: cover;
+}
+.garden-avatar[src] { display: block; }
+.garden-profile-main { flex: 1; min-width: 0; }
+.garden-profile-row { display: flex; align-items: center; gap: 10px; }
+.garden-lv {
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  color: var(--g-ink); background: linear-gradient(90deg, #e5d9b4, #d8c796);
+}
+.garden-exp-track { height: 7px; border-radius: 99px; background: var(--g-line-soft); margin: 7px 0 4px; overflow: hidden; }
+.garden-exp-track i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8fbf98, var(--g-green)); transition: width .35s; }
+.garden-profile-sub { font-size: 12px; color: var(--g-ink-2); }
+.garden-sign {
+  flex: none; border: 0; cursor: pointer; font-size: 13px; font-weight: 700;
+  padding: 9px 14px; border-radius: 10px; color: #fff;
+  background: linear-gradient(135deg, var(--g-clay), #a56e59); box-shadow: 0 3px 10px rgba(120, 80, 60, .18);
+}
+.garden-sign:disabled { cursor: default; opacity: .7; box-shadow: none; }
+
+.garden-tabs { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+.garden-tab {
+  border: 1px solid var(--g-line); cursor: pointer; font-size: 13px;
+  padding: 7px 13px; border-radius: 9px; background: var(--g-card); color: var(--g-ink-2);
+}
+.garden-mini .garden-tab { padding: 6px 10px; font-size: 12px; }
+.garden-tab.active { background: var(--g-green); color: #fff; border-color: var(--g-green); font-weight: 700; }
+
+.garden-body { margin-top: 14px; }
+.garden-stats { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; margin-bottom: 12px; color: var(--g-ink-2); }
+.garden-stats span { padding: 4px 10px; border-radius: 8px; background: var(--g-green-wash); }
+
+.garden-plots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 760px) { .garden-plots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.garden-plot {
+  position: relative; min-width: 0; padding: 10px; border-radius: 14px;
+  background: var(--g-card); border: 1px solid var(--g-line-soft);
+  box-shadow: 0 2px 10px rgba(46, 74, 52, .06); overflow: hidden;
+}
+.garden-plot.bloomed { box-shadow: 0 0 0 2px rgba(92, 143, 107, .30), 0 4px 14px rgba(92, 143, 107, .14); }
+.garden-plot.dead .gth-photo,
+.garden-plot.dead .gth-art { filter: grayscale(.72) saturate(.5) opacity(.82); }
+.garden-plot-art { position: relative; height: 148px; border-radius: 10px;
+  background: linear-gradient(180deg, var(--g-card-2), var(--g-bg-2)); overflow: hidden; }
+.garden-mini .garden-plot-art { height: 120px; }
+.garden-plot-art .gth-art { width: 100%; height: 100%; display: block; }
+/* 真图成长画面：object-fit cover + 柔和淡入，切换阶段不闪白 */
+.gth-photo {
+  width: 100%; height: 100%; display: block; object-fit: cover; object-position: center;
+  animation: gth-fade .5s ease both;
+}
+@keyframes gth-fade { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: scale(1); } }
+.garden-plot-badge {
+  position: absolute; left: 8px; top: 8px; font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: 999px; color: #fff; background: var(--g-green);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .18);
+}
+.garden-plot-badge.mid { background: var(--g-honey); }
+.garden-plot-badge.bad { background: var(--g-clay); }
+.garden-plot-info { padding: 8px 2px 4px; }
+.garden-plot-info > b { font-size: 14px; }
+.garden-plot-hint { font-size: 11px; color: var(--g-ink-2); margin: 3px 0 6px; }
+.garden-plot-health { font-size: 11px; margin-top: 6px; color: var(--g-ink-2); }
+.garden-plot-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+
+.gth-track { display: flex; gap: 3px; }
+.gth-step {
+  flex: 1; text-align: center; font-size: 10px; padding: 3px 0; border-radius: 5px;
+  background: var(--g-line-soft); color: var(--g-ink-2);
+}
+.gth-step.done { background: var(--g-green-wash); color: var(--g-ink); }
+.gth-step.now { background: var(--g-green); color: #fff; font-weight: 700; }
+
+.garden-btn {
+  border: 1px solid var(--g-line); cursor: pointer; font-size: 12px; font-weight: 600;
+  padding: 6px 10px; border-radius: 8px; background: var(--g-card); color: var(--g-ink);
+}
+.garden-btn:hover:not(:disabled) { border-color: var(--g-green); color: var(--g-green-d); }
+.garden-btn:disabled { opacity: .5; cursor: default; }
+.garden-btn.primary { background: var(--g-green); color: #fff; border-color: var(--g-green); }
+.garden-btn.ghost { background: transparent; }
+.garden-bulk { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--g-line); }
+
+.garden-panel { padding: 4px 2px; }
+.garden-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.garden-panel-head .meta { font-size: 12px; color: var(--g-ink-2); }
+.garden-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.garden-shop-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+  padding: 12px 8px; border-radius: 12px; border: 1px solid var(--g-line-soft);
+  background: var(--g-card); color: var(--g-ink);
+}
+.garden-shop-item:hover:not(:disabled) { border-color: var(--g-green); transform: translateY(-2px); }
+.garden-shop-item:disabled { opacity: .5; cursor: default; }
+.garden-shop-ico { font-size: 26px; }
+.garden-shop-thumb { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; border: 2px solid var(--g-line); background: var(--g-bg-2); }
+.garden-shop-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.garden-shop-item b { font-size: 13px; }
+.garden-shop-item .meta { font-size: 11px; color: var(--g-ink-2); }
+
+/* 图鉴：真图卡片 + 花语/养成周期 */
+.garden-collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }
+.garden-collection-item {
+  padding: 10px; border-radius: 12px; border: 1px solid var(--g-line-soft);
+  background: var(--g-card); display: flex; flex-direction: column; gap: 4px; color: var(--g-ink);
+}
+.garden-collection-item.owned { border-color: var(--g-green); box-shadow: 0 0 0 1px var(--g-green-wash); }
+.garden-collection-art { position: relative; height: 100px; border-radius: 9px; overflow: hidden; background: var(--g-bg-2); }
+.garden-collection-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.garden-owned-tag {
+  position: absolute; right: 6px; top: 6px; font-size: 10px; font-weight: 700;
+  padding: 2px 7px; border-radius: 999px; color: #fff; background: var(--g-green);
+}
+.garden-collection-item > b { font-size: 13px; }
+.garden-collection-item > b small { font-size: 11px; font-weight: 400; color: var(--g-ink-2); }
+.garden-collection-item .meta { font-size: 11px; color: var(--g-ink-2); line-height: 1.5; }
+
+.garden-task { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--g-line-soft); background: var(--g-card); }
+.garden-task-check { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--g-line); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; }
+.garden-task-check.done { background: var(--g-green); border-color: var(--g-green); }
+.garden-task-main { flex: 1; display: flex; flex-direction: column; }
+.garden-task-main .meta { font-size: 12px; color: var(--g-ink-2); }
+.garden-task-reward { font-size: 12px; color: var(--g-green-d); font-weight: 700; }
+.garden-rank-row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; background: var(--g-green-wash); }
+.garden-rank-row.me b { flex: 1; }
+
+.garden-empty-card {
+  padding: 22px; border-radius: 14px; border: 1px dashed var(--g-line);
+  text-align: center; color: var(--g-ink); background: var(--g-card-2);
+}
+.garden-empty-card.small { padding: 12px; font-size: 12px; margin-top: 10px; color: var(--g-ink-2); }
+.garden-empty-card p { font-size: 13px; color: var(--g-ink-2); line-height: 1.6; }
+
+.garden-mask { position: fixed; inset: 0; z-index: 60; background: rgba(24, 38, 28, .42); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.garden-modal { width: min(420px, 100%); max-height: 80vh; overflow: auto; border-radius: 16px; background: var(--g-card); border: 1px solid var(--g-line); color: var(--g-ink); box-shadow: var(--shadow); }
+.garden-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--g-line-soft); }
+.garden-modal-x { border: 0; background: transparent; cursor: pointer; font-size: 16px; color: var(--g-ink); }
+.garden-seed-list { padding: 10px; max-height: 60vh; overflow: auto; }
+.garden-seed-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+  padding: 9px 10px; border-radius: 9px; border: 1px solid var(--g-line-soft);
+  background: var(--g-card-2); color: var(--g-ink); margin-bottom: 6px;
+}
+.garden-seed-row:hover:not(:disabled) { border-color: var(--g-green); }
+.garden-seed-row:disabled { opacity: .45; cursor: default; }
+.garden-seed-row b { flex: 1; font-size: 13px; }
+.garden-seed-row .meta { font-size: 11px; color: var(--g-ink-2); }
+
+.garden-loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 13px; color: var(--g-ink-2); }
+.garden-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80;
+  padding: 10px 18px; border-radius: 10px; font-size: 13px; color: #fff; background: rgba(38, 54, 43, .92);
+  box-shadow: var(--shadow); max-width: 90vw; text-align: center;
+}
+.garden-mini .garden-toast { bottom: 12px; }
+
+/* ── QQ 账号绑定 ── */
+.garden-bind-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.garden-bind-tag {
+  font-size: 11px; padding: 3px 8px; border-radius: 999px;
+  background: var(--g-line-soft); color: var(--g-ink-2); white-space: nowrap;
+}
+.garden-bind-tag.on { background: var(--g-green-wash); color: var(--g-green-d); }
+.garden-bind-btn {
+  font-size: 11px; padding: 3px 9px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--g-green); color: var(--g-green-d); background: transparent;
+}
+.garden-bind-btn:hover { background: var(--g-green-wash); }
+.garden-bind-modal { width: min(460px, 100%); }
+.garden-bind-body { padding: 14px 16px; }
+.garden-bind-tip { font-size: 12px; line-height: 1.7; color: var(--g-ink-2); margin: 0 0 12px; }
+.garden-bind-tip strong { color: var(--g-green-d); }
+.garden-bind-current {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px; border-radius: 10px; background: var(--g-green-wash);
+  border: 1px solid var(--g-green); margin-bottom: 12px; font-size: 12px;
+}
+.garden-bind-current b { color: var(--g-green-d); }
+.garden-bind-current code { font-size: 11px; color: var(--g-ink-2); }
+.garden-bind-current .garden-btn { margin-left: auto; }
+.garden-bind-sub { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.garden-bind-list { max-height: 46vh; overflow: auto; }
+.garden-bind-candidate {
+  display: flex; align-items: center; gap: 10px; padding: 8px 6px;
+  border-bottom: 1px solid var(--g-line-soft);
+}
+.garden-bind-avatar {
+  width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--g-green-wash); font-size: 16px; overflow: hidden; object-fit: cover;
+}
+.garden-bind-avatar[src] { display: block; }
+.garden-bind-cand-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.garden-bind-cand-main b { font-size: 13px; }
+.garden-bind-cand-main .meta { font-size: 11px; color: var(--g-ink-2); }
+.garden-bind-taken { font-size: 11px; color: var(--g-ink-2); white-space: nowrap; }

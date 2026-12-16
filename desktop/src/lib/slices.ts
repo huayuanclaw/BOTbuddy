@@ -35,6 +35,9 @@ export const NAV_META: Record<string, NavMeta> = {
   // 独立页面 2026-12-09 起从导航下线（hidden = 强制关闭，路由与页面保留，旧深链不 404）。
   media:       { key: 'media',       name: '富媒体',   path: '/media',      icon: 'media',      emoji: '🎬', section: 'operations',  tier: 'primary',    requiresBot: true,  hidden: true, nav: true, defaultOn: true },
   c2c:         { key: 'c2c',         name: '单聊',     path: '/c2c',        icon: 'chat',       emoji: '💬', section: 'operations',  tier: 'primary',    requiresBot: true,  nav: true, defaultOn: true },
+  // 花友游戏：花友养成小游戏（接后端 gardenGame/*，与 QQ 花园同一套真实玩法），
+  // 主人维度按 botAppId 隔离，需要绑定激活机器人。放在「智能能力」分组靠前位置。
+  garden:      { key: 'garden',      name: '花友游戏', path: '/garden',     icon: 'flower',     emoji: '🌸', section: 'intelligence',tier: 'primary',    requiresBot: true,  nav: true, defaultOn: true },
   ai:          { key: 'ai',          name: 'AI 助手',   path: '/ai',         icon: 'ai',         emoji: '🤖', section: 'intelligence',tier: 'primary',    requiresBot: true,  nav: true, defaultOn: true },
   commands:    { key: 'commands',    name: '命令库',   path: '/commands',   icon: 'commands',   emoji: '💡', section: 'intelligence',tier: 'primary',    requiresBot: true,  nav: true, defaultOn: true },
   services:    { key: 'services',    name: '服务开关', path: '/services',   icon: 'switch',     emoji: '🔀', section: 'intelligence',tier: 'primary',    requiresBot: true,  nav: true, defaultOn: true, sidebar: false },

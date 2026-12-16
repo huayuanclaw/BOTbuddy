@@ -80,6 +80,18 @@ function parsePlatformStats(text: string): any {
 // 契约对齐小程序 pages/settings/settings.js。
 // ⚠️ 切换机器人会改变服务端每次请求解析出的 botAppId（authUser 每次查库），
 //    因此切换成功后必须重载本页所有按机器人隔离的数据；桌面端凭证只读且脱敏。
+// 小宠可见性跨窗口同步：设置页 / 悬浮球 / 托盘任一处切换后都回读真源。
+// 模块级管理订阅与轮询，重复进页面先清理旧的，避免叠加。
+let _petVisOff: (() => void) | null = null
+let _petVisTimer: number | null = null
+function watchPetVisible(refresh: () => void) {
+  const a: any = (window as any).botApi || {}
+  if (_petVisOff) { _petVisOff(); _petVisOff = null }
+  if (_petVisTimer !== null) { window.clearInterval(_petVisTimer); _petVisTimer = null }
+  if (typeof a.onPetVisibleChanged === 'function') _petVisOff = a.onPetVisibleChanged(refresh)
+  _petVisTimer = window.setInterval(refresh, 8000)
+}
+
 export const SettingsPage = Page({
   name: 'settings',
   data: {
@@ -113,6 +125,10 @@ export const SettingsPage = Page({
       prefs: { autoStart: false, floatWindow: false, bubble: false, bubbleExpanded: false, bubblePos: null as any },
       autoLaunch: { ok: false, enabled: false, supported: true, reason: '' },
       orbVisible: false,
+      // 机器人小宠可见性：真源独立（pet-state.json），从主进程回读，不与 desk.prefs 混用
+      petVisible: false,
+      // 花友花园小窗可见性：真源独立（garden-window-state.json），同样从主进程回读
+      gardenVisible: false,
       hint: ''
     } as any,
     addForm: { nickname: '', appId: '', appSecret: '', environment: 'production' },
@@ -154,6 +170,8 @@ export const SettingsPage = Page({
     })
     this.reloadAll()
     this.loadDesk()
+    // 小宠可见性：别处（悬浮球/托盘）切换后本页开关同步 + 轮询兜底
+    watchPetVisible(() => this.loadDesk())
   },
   onShow() {
     this.setData({ visualStyle: readVisualStyle(), appearanceMode: readAppearanceMode() })
@@ -229,10 +247,27 @@ export const SettingsPage = Page({
       return
     }
     this.setData({ 'desk.isElectron': true, 'desk.loading': true })
+    // 小宠可见性独立回读：真源是 pet-state.json，不混进 desk.prefs；
+    // 查询失败就保留上次显示，不编造状态，也不影响其余桌面偏好加载。
+    let petVisible = this.data.desk.petVisible
+    if (api.petVisible) {
+      try {
+        const pv: any = await api.petVisible()
+        if (pv && pv.ok) petVisible = !!pv.visible
+      } catch (e) { /* 回读失败保留上次值 */ }
+    }
+    // 花友花园小窗可见性独立回读：真源是 garden-window-state.json
+    let gardenVisible = this.data.desk.gardenVisible
+    if (api.gardenVisible) {
+      try {
+        const gv: any = await api.gardenVisible()
+        if (gv && gv.ok) gardenVisible = !!gv.visible
+      } catch (e) { /* 回读失败保留上次值 */ }
+    }
     try {
       const r: any = await api.deskState()
       if (!r || !r.ok) {
-        this.setData({ 'desk.loading': false, 'desk.hint': '读取桌面设置失败：' + ((r && r.reason) || '未知错误') })
+        this.setData({ 'desk.loading': false, 'desk.petVisible': petVisible, 'desk.gardenVisible': gardenVisible, 'desk.hint': '读取桌面设置失败：' + ((r && r.reason) || '未知错误') })
         return
       }
       const h = r.prefsReason || (r.autoLaunch && r.autoLaunch.reason) || ''
@@ -241,6 +276,8 @@ export const SettingsPage = Page({
         'desk.prefs': r.prefs || this.data.desk.prefs,
         'desk.autoLaunch': r.autoLaunch || this.data.desk.autoLaunch,
         'desk.orbVisible': !!r.orbVisible,
+        'desk.petVisible': petVisible,
+        'desk.gardenVisible': gardenVisible,
         'desk.hint': h
       })
     } catch (e: any) {
@@ -275,8 +312,53 @@ export const SettingsPage = Page({
     }
   },
 
+  // 花友花园小窗显示/隐藏：走 garden/show 通道（真源与托盘、软件内页同一个 garden-window-state.json）。
+  async toggleGarden() {
+    const api: any = (window as any).botApi
+    if (!api || !api.gardenShow || this.data.desk.saving) return
+    const next = !this.data.desk.gardenVisible
+    this.setData({ 'desk.saving': 'garden', 'desk.hint': '正在设置…' })
+    try {
+      const r: any = await api.gardenShow(next)
+      if (r && r.ok) {
+        this.setData({ 'desk.saving': '', 'desk.gardenVisible': !!r.visible, 'desk.hint': '' })
+        this.showResult('花友花园小窗已' + (next ? '显示' : '隐藏'), 'success', ['开关状态已存到本机，重启软件后保持；花园数据随软件实时同步。'])
+      } else {
+        this.setData({ 'desk.saving': '', 'desk.hint': '设置失败：' + ((r && r.reason) || '未知错误') })
+        this.showResult('花园小窗设置失败', 'error', [(r && r.reason) || '未知错误'])
+        this.loadDesk()
+      }
+    } catch (err: any) {
+      this.setData({ 'desk.saving': '', 'desk.hint': '设置异常：' + String((err && err.message) || err) })
+      this.loadDesk()
+    }
+  },
+
   deskLabel(key: string) {
     return ({ autoStart: '开机自启', floatWindow: '信息浮窗', bubble: '气泡悬浮球' } as any)[key] || key
+  },
+
+  // 机器人小宠显示/隐藏：走专用 pet/show 通道（真源与托盘、悬浮球同一个 pet-state.json）。
+  // 写入后立即用主进程回执更新开关；失败则重新回读真实状态，绝不让界面显示与窗口实际状态脱节。
+  async togglePet() {
+    const api: any = (window as any).botApi
+    if (!api || !api.petShow || this.data.desk.saving) return
+    const next = !this.data.desk.petVisible
+    this.setData({ 'desk.saving': 'pet', 'desk.hint': '正在设置…' })
+    try {
+      const r: any = await api.petShow(next)
+      if (r && r.ok) {
+        this.setData({ 'desk.saving': '', 'desk.petVisible': !!r.visible, 'desk.hint': '' })
+        this.showResult('机器人小宠已' + (next ? '显示' : '隐藏'), 'success', ['开关状态已存到本机，重启软件后保持。'])
+      } else {
+        this.setData({ 'desk.saving': '', 'desk.hint': '设置失败：' + ((r && r.reason) || '未知错误') })
+        this.showResult('小宠设置失败', 'error', [(r && r.reason) || '未知错误'])
+        this.loadDesk()
+      }
+    } catch (err: any) {
+      this.setData({ 'desk.saving': '', 'desk.hint': '设置异常：' + String((err && err.message) || err) })
+      this.loadDesk()
+    }
   },
 
   // 视觉风格：先落偏好并广播（App 立即换 className），再更新本页选中态；
@@ -761,8 +843,8 @@ export const SettingsPage = Page({
         {/* 桌面增强：开机自启 / 信息浮窗 / 气泡悬浮球（仅桌面客户端可用） */}
         <div className="card desk-card">
           <div className="btn-row">
-            <b className="link" data-key="desk" onClick={ctx.toggleSection}>{d.expanded.desk ? '▾' : '▸'} 桌面增强（开机自启 · 浮窗 · 悬浮球）</b>
-            <span className="meta">{d.desk.isElectron ? (d.desk.loading ? '读取中…' : (d.desk.orbVisible ? '悬浮球已显示' : '悬浮球已隐藏')) : '仅桌面客户端'}</span>
+            <b className="link" data-key="desk" onClick={ctx.toggleSection}>{d.expanded.desk ? '▾' : '▸'} 桌面增强（开机自启 · 浮窗 · 悬浮球 · 小宠）</b>
+            <span className="meta">{d.desk.isElectron ? (d.desk.loading ? '读取中…' : ((d.desk.orbVisible ? '悬浮球已显示' : '悬浮球已隐藏') + ' · 小宠' + (d.desk.petVisible ? '已显示' : '已隐藏') + ' · 花园' + (d.desk.gardenVisible ? '已显示' : '已隐藏'))) : '仅桌面客户端'}</span>
           </div>
           {d.expanded.desk && (
             <>
@@ -810,8 +892,32 @@ export const SettingsPage = Page({
                       <span className="desk-switch-text">{d.desk.saving === 'floatWindow' ? '设置中…' : (d.desk.prefs.floatWindow ? '已开启' : '已关闭')}</span>
                     </button>
                   </label>
+                  <label className={'desk-row' + (d.desk.saving === 'pet' ? ' busy' : '')}>
+                    <span className="desk-row-main">
+                      <b>机器人小宠</b>
+                      <span className="meta">桌面常驻的机甲小宠：可喂食、逗玩、查看成长状态；此开关即时显示 / 隐藏</span>
+                    </span>
+                    <button type="button" className={'desk-switch' + (d.desk.petVisible ? ' on' : '')}
+                      data-key="pet" disabled={!!d.desk.saving}
+                      aria-pressed={!!d.desk.petVisible} onClick={ctx.togglePet}>
+                      <span className="desk-knob" />
+                      <span className="desk-switch-text">{d.desk.saving === 'pet' ? '设置中…' : (d.desk.petVisible ? '已显示' : '已隐藏')}</span>
+                    </button>
+                  </label>
+                  <label className={'desk-row' + (d.desk.saving === 'garden' ? ' busy' : '')}>
+                    <span className="desk-row-main">
+                      <b>花友花园小窗</b>
+                      <span className="meta">桌面常驻的种花小窗：看花卉从种子到绽放的成长过程；与「花友游戏」页同一份数据，此开关即时显示 / 隐藏</span>
+                    </span>
+                    <button type="button" className={'desk-switch' + (d.desk.gardenVisible ? ' on' : '')}
+                      data-key="garden" disabled={!!d.desk.saving}
+                      aria-pressed={!!d.desk.gardenVisible} onClick={ctx.toggleGarden}>
+                      <span className="desk-knob" />
+                      <span className="desk-switch-text">{d.desk.saving === 'garden' ? '设置中…' : (d.desk.gardenVisible ? '已显示' : '已隐藏')}</span>
+                    </button>
+                  </label>
                   {d.desk.hint && <div className="hint">{d.desk.hint}</div>}
-                  <div className="hint">悬浮球位置与开关状态会保存在本机；关闭软件不会丢失设置。托盘菜单也可快速显示 / 隐藏悬浮球。</div>
+                  <div className="hint">悬浮球、小宠与花园小窗的位置、开关状态会保存在本机；关闭软件不会丢失设置。托盘菜单也可快速显示 / 隐藏这三者。</div>
                 </>
               )}
             </>

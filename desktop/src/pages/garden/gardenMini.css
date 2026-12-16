@@ -1,0 +1,26 @@
+/* 桌面常驻花园小窗外壳（?win=garden） */
+html, body, #root { height: 100%; margin: 0; }
+body { background: transparent !important; overflow: hidden; }
+.gdmini-shell {
+  width: 100%; height: 100%; display: flex; flex-direction: column;
+  border-radius: 16px; overflow: hidden;
+  background: linear-gradient(165deg, #fffaf0, #f6ecd8);
+  border: 1px solid rgba(190, 160, 110, .5);
+  box-shadow: 0 12px 40px rgba(60, 45, 25, .35);
+  font-family: var(--font-sans); color: var(--text);
+}
+:root[data-theme="dark"] .gdmini-shell,
+:root.dark .gdmini-shell { background: linear-gradient(165deg, #2a2620, #211e19); border-color: rgba(190, 160, 110, .3); }
+.gdmini-bar {
+  flex: none; height: 34px; padding: 0 10px 0 14px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; font-weight: 700; cursor: move; user-select: none;
+  background: linear-gradient(90deg, rgba(255, 208, 140, .55), rgba(160, 220, 170, .4));
+  border-bottom: 1px solid rgba(190, 160, 110, .4);
+}
+.gdmini-close {
+  border: 0; background: transparent; cursor: pointer; font-size: 14px; color: var(--text);
+  width: 22px; height: 22px; border-radius: 6px; line-height: 1;
+}
+.gdmini-close:hover { background: rgba(0, 0, 0, .1); }
+.gdmini-content { flex: 1; overflow: auto; }
+.gdmini-content .garden-root { min-height: auto; }
